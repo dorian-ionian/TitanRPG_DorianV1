@@ -2498,10 +2498,13 @@ function ConvertWeaponAmmo(Weapon W, Pawn P)
 	W.Instigator = P;
 	W.bNoAmmoInstances = false;
 
+	//GiveAmmo must run for mode 1 even when it shares mode 0's class, or Ammo[1] stays None and altfire breaks
 	for(m = 0; m < 2; m++) {
-		if(AC[m] == None || (m == 1 && AC[1] == AC[0]))
+		if(AC[m] == None)
 			continue;
 		W.GiveAmmo(m, None, true);
+		if(m == 1 && AC[1] == AC[0])
+			continue;
 		Inst = Ammunition(P.FindInventoryType(AC[m]));
 		if(Inst != None)
 			Inst.AmmoAmount = Kept[m];
