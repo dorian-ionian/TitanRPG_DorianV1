@@ -108,6 +108,13 @@ var array<ProjectileMod> ModifyProjectiles;
 
 //replicated server->client
 var Controller Controller;
+
+//Per-owner ammo: stock weapons keep their ammo in Weapon.AmmoCharge[] (shared
+//by every player), so Max Ammo / Arsenal / Resupply cannot tell owners apart.
+//While the owner has one of those abilities, their weapons switch to
+//per-pawn Ammunition instances. The server converts them; each client flips
+//bNoAmmoInstances too, since that flag is not replicated.
+var float NextAmmoSweep;
 var PlayerReplicationInfo PRI;
 
 var string RPGName;
@@ -928,6 +935,11 @@ simulated event Tick(float dt)
 	}
 	
 	CheckPlayerViewShake();
+
+	if(Level.TimeSeconds >= NextAmmoSweep) {
+		NextAmmoSweep = Level.TimeSeconds + 0.5;
+		SweepOwnedAmmo();
+	}
     
     if(Role < ROLE_Authority && ModifyProjectiles.Length > 0) {
         ProcessProjectileMods();
@@ -2426,6 +2438,138 @@ function ServerFavoriteWeapon()
 	}
 }
 
+simulated function bool HasAmmoAbility()
+{
+	return HasAbility(class'Ability_MaxAmmo') > 0
+		|| HasAbility(class'Ability_Ammo') > 0
+		|| HasAbility(class'Ability_AmmoRegen') > 0;
+}
+
+//same result on server and client (MutTitanRPG.Instance is None on clients)
+simulated function bool IsConvertibleAmmo(class<Ammunition> AC)
+{
+	if(AC == None || AC.default.MaxAmmo < 5)
+		return false;
+
+	return class'Util'.static.InArray(AC, class'MutTitanRPG'.default.SuperAmmoClasses) < 0;
+}
+
+simulated function bool CanConvertWeapon(Weapon W)
+{
+	local int m;
+	local bool bAnyAmmo;
+	local class<Ammunition> AC;
+
+	if(W == None || !W.bNoAmmoInstances)
+		return false;
+
+	for(m = 0; m < 2; m++) {
+		AC = class'Util'.static.ResolveWeaponAmmoClass(W, m);
+		if(AC == None)
+			continue;
+		if(!IsConvertibleAmmo(AC))
+			return false;
+		bAnyAmmo = true;
+	}
+	return bAnyAmmo;
+}
+
+//server only: moves the weapon's ammo from AmmoCharge[] into owned instances
+function ConvertWeaponAmmo(Weapon W, Pawn P)
+{
+	local int m;
+	local int Kept[2];
+	local class<Ammunition> AC[2];
+	local Ammunition Inst;
+
+	if(Role != ROLE_Authority || P == None || !HasAmmoAbility() || !CanConvertWeapon(W))
+		return;
+
+	for(m = 0; m < 2; m++) {
+		AC[m] = class'Util'.static.ResolveWeaponAmmoClass(W, m);
+		Kept[m] = W.AmmoCharge[m];
+		if(AC[m] != None) {
+			Inst = Ammunition(P.FindInventoryType(AC[m]));
+			if(Inst != None && Inst.AmmoAmount > Kept[m])
+				Kept[m] = Inst.AmmoAmount;
+		}
+	}
+
+	W.Instigator = P;
+	W.bNoAmmoInstances = false;
+
+	for(m = 0; m < 2; m++) {
+		if(AC[m] == None || (m == 1 && AC[1] == AC[0]))
+			continue;
+		W.GiveAmmo(m, None, true);
+		Inst = Ammunition(P.FindInventoryType(AC[m]));
+		if(Inst != None)
+			Inst.AmmoAmount = Kept[m];
+	}
+}
+
+//server only: lets a grant's ammo survive until the next sweep resets the cap
+function RaiseAmmoCap(Weapon W, int Mode, int Amount)
+{
+	local class<Ammunition> AC;
+	local Ammunition Inst;
+
+	if(Role != ROLE_Authority || Controller == None || Controller.Pawn == None)
+		return;
+
+	AC = class'Util'.static.ResolveWeaponAmmoClass(W, Mode);
+	if(AC == None)
+		return;
+
+	Inst = Ammunition(Controller.Pawn.FindInventoryType(AC));
+	if(Inst != None && Inst.MaxAmmo < Amount)
+		Inst.MaxAmmo = Amount;
+}
+
+//the owner's cap for an ammo class: stock MaxAmmo raised by Max Ammo's level
+simulated function int GetOwnerAmmoMax(class<Ammunition> AC)
+{
+	local Ability_MaxAmmo MaxAb;
+	local float Factor;
+
+	MaxAb = Ability_MaxAmmo(GetOwnedAbility(class'Ability_MaxAmmo'));
+	Factor = 1.0;
+	if(MaxAb != None)
+		Factor = 1.0 + MaxAb.AbilityLevel * MaxAb.BonusPerLevel;
+
+	return int(float(AC.default.MaxAmmo) * Factor);
+}
+
+simulated function SweepOwnedAmmo()
+{
+	local Pawn P;
+	local Inventory Inv;
+	local Ammunition A;
+	local int MaxAmmo;
+
+	if(Controller == None || Controller.Pawn == None || !HasAmmoAbility())
+		return;
+
+	P = Controller.Pawn;
+	for(Inv = P.Inventory; Inv != None; Inv = Inv.Inventory) {
+		if(Weapon(Inv) != None) {
+			if(CanConvertWeapon(Weapon(Inv))) {
+				if(Role == ROLE_Authority)
+					ConvertWeaponAmmo(Weapon(Inv), P);
+				else
+					Weapon(Inv).bNoAmmoInstances = false;
+			}
+		} else {
+			A = Ammunition(Inv);
+			if(A != None && IsConvertibleAmmo(A.class)) {
+				MaxAmmo = GetOwnerAmmoMax(A.class);
+				if(A.MaxAmmo != MaxAmmo)
+					A.MaxAmmo = MaxAmmo;
+			}
+		}
+	}
+}
+
 //grant queued weapons
 function GrantQueuedWeapon(GrantWeapon GW) {
     local RPGWeaponModifier WM;
@@ -2462,13 +2606,16 @@ function GrantQueuedWeapon(GrantWeapon GW) {
     
         //W.GiveTo(Controller.Pawn);
         class'Util'.static.ForceGiveTo(Controller.Pawn, W);
+        ConvertWeaponAmmo(W, Controller.Pawn);
         W.FillToInitialAmmo();
         
         if(GW.Ammo[0] > 0) {
+            RaiseAmmoCap(W, 0, GW.Ammo[0]);
             class'Util'.static.SetWeaponAmmo(W, 0, GW.Ammo[0]);
         }
         
         if(GW.Ammo[1] > 0 && W.GetAmmoClass(1) != W.GetAmmoClass(0)) {
+            RaiseAmmoCap(W, 1, GW.Ammo[1]);
             class'Util'.static.SetWeaponAmmo(W, 1, GW.Ammo[1]);
         }
     }
