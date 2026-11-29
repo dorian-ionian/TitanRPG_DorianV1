@@ -119,7 +119,7 @@ var Controller Controller;
 //by every player), so Max Ammo / Arsenal / Resupply cannot tell owners apart.
 //While the owner has one of those abilities, their weapons switch to
 //per-pawn Ammunition instances. The server converts them; each client flips
-//bNoAmmoInstances too, since that flag is not replicated.
+//bNoAmmoInstances too and link Ammo[] to the owned instances, since neither is replicated.
 var float NextAmmoSweep;
 var PlayerReplicationInfo PRI;
 
@@ -2565,6 +2565,21 @@ simulated function int GetOwnerAmmoMax(class<Ammunition> AC)
 	return int(float(AC.default.MaxAmmo) * Factor);
 }
 
+//client only: re-points the weapon at the owner's replicated ammo instances. Stock GiveAmmo only
+//links them on the server, so without this HasAmmo() is false and mousewheel cycling skips every weapon
+simulated function LinkClientWeaponAmmo(Weapon W, Pawn P)
+{
+	local int m;
+	local class<Ammunition> AC;
+
+	W.Instigator = P;
+	for(m = 0; m < 2; m++) {
+		AC = class'Util'.static.ResolveWeaponAmmoClass(W, m);
+		if(AC != None && P.FindInventoryType(AC) != None)
+			W.GiveAmmo(m, None, false);
+	}
+}
+
 simulated function SweepOwnedAmmo()
 {
 	local Pawn P;
@@ -2578,11 +2593,14 @@ simulated function SweepOwnedAmmo()
 	P = Controller.Pawn;
 	for(Inv = P.Inventory; Inv != None; Inv = Inv.Inventory) {
 		if(Weapon(Inv) != None) {
-			if(CanConvertWeapon(Weapon(Inv))) {
-				if(Role == ROLE_Authority)
+			if(Role == ROLE_Authority) {
+				if(CanConvertWeapon(Weapon(Inv)))
 					ConvertWeaponAmmo(Weapon(Inv), P);
-				else
+			} else {
+				if(CanConvertWeapon(Weapon(Inv)))
 					Weapon(Inv).bNoAmmoInstances = false;
+				if(!Weapon(Inv).bNoAmmoInstances)
+					LinkClientWeaponAmmo(Weapon(Inv), P);
 			}
 		} else {
 			A = Ammunition(Inv);
