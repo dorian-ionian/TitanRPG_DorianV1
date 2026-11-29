@@ -51,6 +51,7 @@ var int ShockDamage;	// damage per shock pulse; 0 means the wall isn't electrifi
 var float ShockInterval;	// seconds between shock pulses
 var float NextShockTime;	// Level.TimeSeconds of the next shock pulse
 var Pawn ShockInstigator;	// pawn credited with shock damage
+var class<xEmitter> ShockBoltClass;	// lightning drawn from a wall segment to each monster it shocks
 
 replication
 {
@@ -467,9 +468,45 @@ function ShockNearbyMonsters()
 			}
 
 			if (bTouching)
+			{
 				M.TakeDamage(ShockDamage, ShockInstigator, M.Location, vect(0,0,0), class'DamageType');
+				SpawnShockBolt(M);
+			}
 		}
 	}
+}
+
+// Draws a lightning bolt from a random intact segment to the monster it just shocked.
+function SpawnShockBolt(Pawn Target)
+{
+	local RPGWallSegment Seg;
+	local xEmitter Bolt;
+	local int i, Count, Pick;
+
+	for (i = 0; i < Segments.Length; i++)
+	{
+		if (Segments[i] != None && !Segments[i].bDestroyed)
+			Count++;
+	}
+	if (Count == 0)
+		return;
+
+	Pick = Rand(Count);
+	for (i = 0; i < Segments.Length; i++)
+	{
+		if (Segments[i] == None || Segments[i].bDestroyed)
+			continue;
+		if (Pick == 0)
+		{
+			Seg = Segments[i];
+			break;
+		}
+		Pick--;
+	}
+
+	Bolt = Spawn(ShockBoltClass,,, Seg.Location, rotator(Target.Location - Seg.Location));
+	if (Bolt != None)
+		Bolt.mSpawnVecA = Target.Location;
 }
 
 // Cylinder-to-cylinder overlap test, the same shape the engine uses to block pawns on segments.
@@ -692,6 +729,7 @@ defaultproperties
      BotAggroRadius=1500.000000
      MonsterAggroRadius=3000.000000
      ShockTouchMargin=8.000000
+     ShockBoltClass=Class'XEffects.LightningBolt'
      BotJumpTriggerRange=120.000000
      BotScanInterval=0.750000
      StaticMesh=StaticMesh'DemoMeshes.SmoothCube_01'
