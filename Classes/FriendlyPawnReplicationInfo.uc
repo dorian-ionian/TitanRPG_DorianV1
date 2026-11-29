@@ -127,7 +127,7 @@ function ServerChatter()
 		if(!bLowHealthSaid)
 		{
 			bLowHealthSaid = true;
-			Pct = int(100.0 * Frac + 0.5);
+			Pct = HealthPercent();
 			SayLine("Hey " $ Master.PlayerName $ ", I'm badly hurt at " $ Pct $ "% HP. Heal me!");
 		}
 	}
@@ -137,12 +137,18 @@ function ServerChatter()
 	}
 }
 
+// Health can exceed HealthMax after a health boost, so clamp to 0-100.
+function int HealthPercent()
+{
+	return Min(Max(int(100.0 * float(Pawn.Health) / float(Max(1, Pawn.HealthMax)) + 0.5), 0), 100);
+}
+
 function CheckIn()
 {
 	local int Pct;
 	local string Status;
 
-	Pct = int(100.0 * float(Pawn.Health) / float(Max(1, Pawn.HealthMax)) + 0.5);
+	Pct = HealthPercent();
 	if(Pct >= 75)
 		Status = "Hey " $ Master.PlayerName $ ", feeling strong at " $ Pct $ "% HP.";
 	else if(Pct >= 40)
