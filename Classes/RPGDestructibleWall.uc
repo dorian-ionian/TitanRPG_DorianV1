@@ -5,9 +5,10 @@
 // irregular gaps. Monsters are redirected to shoot it; bots hop over it.
 //=============================================================================
 class RPGDestructibleWall extends StaticMeshActor
-	placeable;
+	placeable config(TitanRPG);
 
-var() int SegmentHealth;	// health given to each individual tile
+var() int SegmentHealth;	// health given to each individual tile; 0 uses BaseSegmentHealth
+var config int BaseSegmentHealth;	// default tile health for wall types that don't set SegmentHealth
 var() class<Emitter> DestroyedEffectClass;
 var() Sound DestroyedSound;
 var() float DestroyedVolume;	// volume of the destroyed sound for each tile
@@ -60,6 +61,9 @@ replication
 event PostBeginPlay()
 {
 	Super.PostBeginPlay();
+
+	if (SegmentHealth <= 0)
+		SegmentHealth = BaseSegmentHealth;
 
 	if (IsAnotherWallTooClose())
 	{
@@ -659,7 +663,7 @@ function RPGWallSegment FindBlockingSegment(Controller C, optional bool bAllowPr
 
 defaultproperties
 {
-     SegmentHealth=50
+     BaseSegmentHealth=150
      bAutoFit=True
      MaxTraceDistance=4096.000000
      FitMargin=3.000000
