@@ -12,7 +12,10 @@ var config array<MonsterTypeStruct> MonsterTypes;
 
 const MSG_MaxMonsters = 0x1000;
 
-var localized string MsgMaxMonsters, MsgAlreadySummoned, SelectionTitle;
+//A player can't summon any of their last RecentSummonLimit summoned classes again
+var config int RecentSummonLimit;
+
+var localized string MsgMaxMonsters, MsgAlreadySummoned, MsgRecentlySummoned, SelectionTitle;
 
 replication
 {
@@ -77,6 +80,13 @@ function bool CanActivate()
 			PlayerController(Instigator.Controller).ClientMessage(MsgAlreadySummoned);
 		return false;
 	}
+
+	if(SelectedOption >= 0 && InstigatorRPRI != None && InstigatorRPRI.WasRecentlySummoned(class<Monster>(SpawnActorClass), default.RecentSummonLimit))
+	{
+		if(PlayerController(Instigator.Controller) != None)
+			PlayerController(Instigator.Controller).ClientMessage(MsgRecentlySummoned);
+		return false;
+	}
 	
 	return true;
 }
@@ -99,7 +109,10 @@ function Actor SpawnActor(class<Actor> SpawnClass, vector SpawnLoc, rotator Spaw
 			C.OldAgeTime = Level.TimeSeconds + 60.0 * class'MutTitanRPG'.default.MonsterLifetimeMinutes;
 		
 		if(InstigatorRPRI != None)
+		{
 			InstigatorRPRI.AddMonster(M);
+			InstigatorRPRI.NoteRecentSummon(M.Class, default.RecentSummonLimit);
+		}
 	}
 	return M;
 }
@@ -169,6 +182,8 @@ defaultproperties
 	SelectionTitle="Pick a monster to summon:"
 	MsgMaxMonsters="You cannot spawn any more monsters at this time."
 	MsgAlreadySummoned="You've already summoned one of these."
+	MsgRecentlySummoned="You recently summoned this. Try something else."
+	RecentSummonLimit=3
 
 	bSelection=true
 

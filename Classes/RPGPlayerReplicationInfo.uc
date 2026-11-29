@@ -81,6 +81,8 @@ var Weapon LastPawnWeapon;
 //stuff that belongs to me
 var array<Vehicle> Turrets;
 var array<Monster> Monsters;
+//Classes this player summoned most recently, newest last. Server only, lives as long as this RPRI (one match).
+var array<class<Monster> > RecentSummons;
 var array<ONSMineProjectile> Mines;
 var array<RPGTotem> Totems;
 
@@ -1421,6 +1423,36 @@ function bool CanSummonMonster()
 {
 	PruneDeadMonsters();
 	return Monsters.Length < MaxMonsters;
+}
+
+//True if this class is among the player's last Limit summons
+function bool WasRecentlySummoned(class<Monster> MonsterClass, int Limit)
+{
+	local int x;
+
+	if(MonsterClass == None || Limit <= 0)
+		return false;
+
+	x = RecentSummons.Length - Limit;
+	if(x < 0)
+		x = 0;
+	while(x < RecentSummons.Length)
+	{
+		if(RecentSummons[x] == MonsterClass)
+			return true;
+		x++;
+	}
+	return false;
+}
+
+function NoteRecentSummon(class<Monster> MonsterClass, int Limit)
+{
+	if(MonsterClass == None || Limit <= 0)
+		return;
+
+	RecentSummons[RecentSummons.Length] = MonsterClass;
+	while(RecentSummons.Length > Limit)
+		RecentSummons.Remove(0, 1);
 }
 
 //True if one of this player's living summons is already of exactly this class

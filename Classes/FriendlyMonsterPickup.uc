@@ -43,9 +43,9 @@ auto state Pickup {
                 return;
             }
 
-            //Only one monster of each class at a time: roll only among classes the player doesn't already have
+            //Only one monster of each class at a time, and not one of the player's last few summons: roll only among classes the player can still get
             for(n = 0; n < PossibleTypes.Length; n++) {
-                if(RPRI == None || !RPRI.HasMonsterOfClass(PossibleTypes[n]))
+                if(RPRI == None || (!RPRI.HasMonsterOfClass(PossibleTypes[n]) && !RPRI.WasRecentlySummoned(PossibleTypes[n], class'Artifact_SummonMonster'.default.RecentSummonLimit)))
                     Available[Available.Length] = PossibleTypes[n];
             }
 
@@ -84,6 +84,7 @@ auto state Pickup {
                     if(RPRI != None) {
                         RPRI.AddMonster(M); //tracks the monster towards the player's summon limit
                         RPRI.NoteMonsterSpawn(Type); //counts toward discovering this monster type
+                        RPRI.NoteRecentSummon(Type, class'Artifact_SummonMonster'.default.RecentSummonLimit);
                     }
                     
                     break;
