@@ -73,6 +73,34 @@ simulated function Weapon RPGCycleWeapon(bool bNext, Weapon CurrentWeapon)
 	return Choice;
 }
 
+// Stock Powerups.SelectNext also recurses once per inventory item, so the
+// artifact cycle stalls on long chains. This walks AllInventory instead.
+exec function NextItem()
+{
+	local Powerups Inv, First;
+	local bool bPassed;
+
+	if (Inventory == None)
+		return;
+
+	bPassed = (SelectedItem == None);
+	foreach AllInventory(class'Powerups', Inv)
+	{
+		if (!Inv.bActivatable)
+			continue;
+		if (First == None)
+			First = Inv;
+		if (bPassed)
+		{
+			SelectedItem = Inv;
+			return;
+		}
+		if (Inv == SelectedItem)
+			bPassed = true;
+	}
+	SelectedItem = First;
+}
+
 simulated function PrevWeapon()
 {
 	if (Level.Pauser != None)
