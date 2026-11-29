@@ -13,6 +13,12 @@ var config float CooldownPerLevel;
 //Push momentum added per level
 var config float PushPerLevel;
 
+replication
+{
+	reliable if(Role == ROLE_Authority)
+		TriggerFraction;
+}
+
 var float LastTriggerTime;
 
 function float CurrentRadius()

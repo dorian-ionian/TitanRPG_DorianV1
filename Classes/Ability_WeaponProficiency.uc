@@ -21,6 +21,12 @@ var config int WeakWeaponBonusKills;       //first kills with a weapon that get 
 var config int WeakWeaponXP;               //bonus XP per level for each catch-up kill
 
 var array<WeaponUsage> Usage;
+
+replication
+{
+	reliable if(Role == ROLE_Authority)
+		VarietyWindow, WeakWeaponXP, MasteryXP;
+}
 var class<Weapon> LastWeapon;
 var color TierColor[11];                   //title and announcement color per main tier, index 0 = Novice (not config, so it matches on every machine)
 
@@ -208,9 +214,9 @@ simulated function string DescriptionText()
 {
 	local string S;
 
-	S = repl(Super.DescriptionText(), "$1", string(int(default.VarietyWindow)));
-	S = repl(S, "$2", string(default.WeakWeaponXP));
-	return repl(S, "$3", string(default.MasteryXP));
+	S = repl(Super.DescriptionText(), "$1", string(int(VarietyWindow)));
+	S = repl(S, "$2", string(WeakWeaponXP));
+	return repl(S, "$3", string(MasteryXP));
 }
 
 defaultproperties

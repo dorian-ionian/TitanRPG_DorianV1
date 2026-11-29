@@ -2,6 +2,12 @@ class Ability_DodgeSpeed extends RPGAbility;
 
 var config float DodgeZFraction; //dodge height bonus per level, as a fraction of BonusPerLevel
 
+replication
+{
+	reliable if(Role == ROLE_Authority)
+		DodgeZFraction;
+}
+
 function ModifyPawn(Pawn Other)
 {
 	Super.ModifyPawn(Other);

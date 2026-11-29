@@ -3,7 +3,17 @@ class Ability_ComboSuperSpeed extends RPGAbility;
 replication
 {
 	reliable if(Role == ROLE_Authority)
-		ClientReplaceCombo;
+		ClientReplaceCombo, ComboSpeedBonus;
+}
+
+//Server copy of ComboSuperSpeed's config SpeedBonus, so clients describe the server's value
+var float ComboSpeedBonus;
+
+simulated event PostBeginPlay()
+{
+	Super.PostBeginPlay();
+	if(Role == ROLE_Authority)
+		ComboSpeedBonus = class'ComboSuperSpeed'.default.SpeedBonus;
 }
 
 simulated function ClientReplaceCombo()
@@ -41,7 +51,7 @@ simulated function ReplaceCombo(xPlayer x)
 
 simulated function string DescriptionText()
 {
-	return repl(Super.DescriptionText(), "$1", class'Util'.static.FormatPercent(class'ComboSuperSpeed'.default.SpeedBonus));
+	return repl(Super.DescriptionText(), "$1", class'Util'.static.FormatPercent(ComboSpeedBonus));
 }
 
 defaultproperties

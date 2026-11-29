@@ -10,6 +10,15 @@ var config float FallbackSpeedBonus;
 
 var localized string DescriptionAmendment;
 
+//Server-computed range of SpeedBonus, replicated because clients can't receive the array
+var float MinSpeedBonus, MaxSpeedBonus;
+
+replication
+{
+	reliable if(Role == ROLE_Authority)
+		MinSpeedBonus, MaxSpeedBonus;
+}
+
 function ModifyVehicle(Vehicle V)
 {
 	local int i;
@@ -35,23 +44,33 @@ function ModifyVehicle(Vehicle V)
 	class'Util'.static.SetVehicleSpeed(V, Bonus);
 }
 
-simulated function string DescriptionText()
+simulated event PostBeginPlay()
 {
 	local int i;
-	local float MinBonus, MaxBonus;
-	
-	MinBonus = 1.0;
-	MaxBonus = 0.0;
-	
+
+	Super.PostBeginPlay();
+	if(Role != ROLE_Authority)
+		return;
+
+	MinSpeedBonus = 1.0;
+	MaxSpeedBonus = 0.0;
 	for(i = 0; i < SpeedBonus.Length; i++)
 	{
-		if(SpeedBonus[i].Bonus > MaxBonus)
-			MaxBonus = SpeedBonus[i].Bonus;
-			
-		if(SpeedBonus[i].Bonus < MinBonus)
-			MinBonus = SpeedBonus[i].Bonus;
+		if(SpeedBonus[i].Bonus > MaxSpeedBonus)
+			MaxSpeedBonus = SpeedBonus[i].Bonus;
+
+		if(SpeedBonus[i].Bonus < MinSpeedBonus)
+			MinSpeedBonus = SpeedBonus[i].Bonus;
 	}
-	
+}
+
+simulated function string DescriptionText()
+{
+	local float MinBonus, MaxBonus;
+
+	MinBonus = MinSpeedBonus;
+	MaxBonus = MaxSpeedBonus;
+
 	if(MinBonus == MaxBonus)
 	{
 		return repl(

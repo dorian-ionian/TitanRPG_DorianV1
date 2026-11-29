@@ -4,6 +4,12 @@ var config float MomentumPerLevel; //fraction of the momentum returned per level
 var config float MaxLevelMomentum; //fraction returned at max level
 var config float VehicleMomentumPerLevel; //fraction returned per level when hit by a vehicle
 
+replication
+{
+	reliable if(Role == ROLE_Authority)
+		MomentumPerLevel, MaxLevelMomentum;
+}
+
 simulated function string DescriptionText()
 {
 	return repl(
