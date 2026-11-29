@@ -7,8 +7,8 @@
 class RPGDestructibleWall extends StaticMeshActor
 	placeable config(TitanRPG);
 
-var() int SegmentHealth;	// health given to each individual tile; 0 uses BaseSegmentHealth
-var config int BaseSegmentHealth;	// default tile health for wall types that don't set SegmentHealth
+var() int SegmentHealth;	// health given to each individual tile; 0 uses ConfiguredSegmentHealth()
+var config int BaseSegmentHealth;	// tile health for the base wall class; each wall type overrides it
 var() class<Emitter> DestroyedEffectClass;
 var() Sound DestroyedSound;
 var() float DestroyedVolume;	// volume of the destroyed sound for each tile
@@ -58,12 +58,18 @@ replication
 		bDestroyed;
 }
 
+// Wall types override this to read their own config entry.
+function int ConfiguredSegmentHealth()
+{
+	return BaseSegmentHealth;
+}
+
 event PostBeginPlay()
 {
 	Super.PostBeginPlay();
 
 	if (SegmentHealth <= 0)
-		SegmentHealth = BaseSegmentHealth;
+		SegmentHealth = ConfiguredSegmentHealth();
 
 	if (IsAnotherWallTooClose())
 	{
