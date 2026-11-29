@@ -12,6 +12,9 @@ var bool bImposter;
 //logs Max Ammo cap changes in SweepOwnedAmmo; FALSE by default
 var config bool bDebugAmmoLog;
 
+//logs grant queue and inventory state in ModifyPlayer; FALSE by default
+var config bool bDebugGrantLog;
+
 //Temporary bot: its level follows the human team average and is never saved
 var bool bTempBot;
 
@@ -1302,6 +1305,20 @@ function AnnounceBotRoles() {
     }
 }
 
+function LogGrantState(string Stage, Pawn P)
+{
+	local Inventory Inv;
+	local string S;
+	local int Count;
+
+	for(Inv = P.Inventory; Inv != None; Inv = Inv.Inventory)
+	{
+		S = S $ " " $ Inv.class.Name;
+		Count++;
+	}
+	Log("GrantLog" @ Stage @ PRI.PlayerName @ "pawn" @ P @ "items" @ Count @ ":" @ S, 'TitanRPG');
+}
+
 function ModifyPlayer(Pawn Other)
 {
 	local Inventory Inv;
@@ -1328,7 +1345,13 @@ function ModifyPlayer(Pawn Other)
 			Abilities[i].ModifyPawn(Other);
 	}
 	
+	if(bDebugGrantLog)
+		Log("GrantLog ModifyPlayer" @ PRI.PlayerName @ "queued" @ GrantFavQueue.Length + GrantQueue.Length, 'TitanRPG');
+
 	ProcessGrantQueue(); //give weapons
+
+	if(bDebugGrantLog)
+		LogGrantState("after grants", Other);
 
 	//Restore last selected weapon
 	if(LastSelectedWeapon.WeaponClass != None)
