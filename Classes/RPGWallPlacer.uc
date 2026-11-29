@@ -9,16 +9,31 @@ class RPGWallPlacer extends TransLauncher;
 var() class<RPGDestructibleWall> WallClass;
 var() int MaxWalls;	// hard cap on how many walls this weapon's owner may have alive at once
 
-// Counts this weapon's own still-alive walls, so Translocate() can refuse to
-// spawn another once MaxWalls is reached.
+// Walls are owned by the player's Controller rather than this weapon, because a death
+// destroys the placer but its walls stay up until they expire or are demolished.
+function Controller WallOwner()
+{
+	if (Pawn(Owner) != None)
+		return Pawn(Owner).Controller;
+
+	return None;
+}
+
+// Counts the owner's still-alive walls, so Translocate() can refuse to spawn another
+// once MaxWalls is reached.
 function int CountWalls()
 {
 	local RPGDestructibleWall W;
+	local Controller C;
 	local int Count;
+
+	C = WallOwner();
+	if (C == None)
+		return 0;
 
 	foreach AllActors(class'RPGDestructibleWall', W)
 	{
-		if (W.Owner == self)
+		if (W.Owner == C)
 			Count++;
 	}
 
@@ -41,16 +56,21 @@ function class<RPGDestructibleWall> GetWallClass()
 	return WallClass;
 }
 
-// Demolishes this weapon's walls: all of them when bAll, otherwise only the newest.
+// Demolishes the owner's walls: all of them when bAll, otherwise only the newest.
 // Returns how many walls were demolished.
 function int DemolishWalls(bool bAll)
 {
 	local RPGDestructibleWall W, Newest;
+	local Controller C;
 	local int Count;
+
+	C = WallOwner();
+	if (C == None)
+		return 0;
 
 	foreach AllActors(class'RPGDestructibleWall', W)
 	{
-		if (W.Owner != self || W.bDestroyed)
+		if (W.Owner != C || W.bDestroyed)
 			continue;
 
 		if (bAll)

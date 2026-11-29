@@ -365,6 +365,7 @@ function DestroySegments()
 }
 
 // Blows up every intact tile. Each tile reports back, so the wall removes itself once all are down.
+// Tiles that are already gone (None) never report back, so the wall is also marked destroyed here.
 function Demolish()
 {
 	local int i;
@@ -373,6 +374,13 @@ function Demolish()
 	{
 		if (Segments[i] != None && !Segments[i].bDestroyed)
 			Segments[i].BlowUp();
+	}
+
+	if (!bDestroyed)
+	{
+		bDestroyed = True;
+		if (Role == ROLE_Authority)
+			SetTimer(0.1, false);
 	}
 }
 

@@ -48,10 +48,10 @@ function Translocate()
 			SpawnRot.Pitch = 0;
 			SpawnRot.Roll = 0;
 
-			// Owner is set explicitly so CountWalls() can attribute the wall to this weapon.
+			// Owner is the player's Controller so CountWalls() and the demolish artifacts can find the wall after a respawn.
 			// The wall destroys itself in PostBeginPlay if it's too close to another wall,
 			// which makes Spawn() return None here.
-			NewWall = Weapon.Spawn(Placer.GetWallClass(), Weapon,, Beacon.Location, SpawnRot);
+			NewWall = Weapon.Spawn(Placer.GetWallClass(), Instigator.Controller,, Beacon.Location, SpawnRot);
 			if (NewWall != None)
 			{
 				Placer.ReduceAmmo();
