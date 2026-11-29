@@ -1,4 +1,4 @@
-class FriendlyPawnReplicationInfo extends ReplicationInfo;
+class FriendlyPawnReplicationInfo extends ReplicationInfo config(TitanRPG);
 
 var Pawn Pawn;
 var PlayerReplicationInfo Master;
@@ -15,8 +15,9 @@ var int PetKills;
 var float NextCheckInTime;
 var float NextKillChatTime;
 var bool bLowHealthSaid;
-var float ChatMinInterval;
-var float ChatRandomInterval;
+var config float ChatMinInterval;
+var config float ChatRandomInterval;
+var config color ChatColor;
 
 replication
 {
@@ -186,7 +187,7 @@ function SayLine(string Line)
 	if(Master == None)
 		return;
 
-	Msg = MonsterDisplayName $ ": " $ Line;
+	Msg = class'GameInfo'.static.MakeColorCode(ChatColor) $ MonsterDisplayName $ ": " $ Line;
 
 	for(C = Level.ControllerList; C != None; C = C.NextController)
 	{
@@ -200,4 +201,5 @@ defaultproperties
 	NetUpdateFrequency=1.00
 	ChatMinInterval=60.0
 	ChatRandomInterval=60.0
+	ChatColor=(R=135,G=206,B=250,A=255)
 }
