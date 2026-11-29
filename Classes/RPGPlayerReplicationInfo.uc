@@ -115,11 +115,6 @@ var Controller Controller;
 //per-pawn Ammunition instances. The server converts them; each client flips
 //bNoAmmoInstances too, since that flag is not replicated.
 var float NextAmmoSweep;
-//the server's SuperAmmoClasses as "Package.Class;..." so clients judge convertibility from the same list
-var string SuperAmmoNames;
-var bool bSuperAmmoNamesSet;
-var array<class<Ammunition> > SuperAmmoList;
-var bool bSuperAmmoListBuilt;
 var PlayerReplicationInfo PRI;
 
 var string RPGName;
@@ -190,8 +185,7 @@ replication
 {
 	reliable if(Role == ROLE_Authority && bNetInitial)
 		Controller, PRI, RPGName,
-		bAllowRebuild, RebuildCost, RebuildMaxLevelLoss,
-		SuperAmmoNames, bSuperAmmoNamesSet;
+		bAllowRebuild, RebuildCost, RebuildMaxLevelLoss;
 	reliable if(Role == ROLE_Authority && bNetDirty)
 		bImposter, RPGLevel, Experience, PointsAvailable, NeededExp,
 		bGameEnded, HeldWeaponTitle, HeldWeaponTier, HeldWeaponName, bHasWeaponProficiency,
@@ -336,12 +330,6 @@ simulated event BeginPlay()
 		bAllowRebuild = RPGMut.bAllowRebuild;
 		RebuildCost = RPGMut.RebuildCost;
 		RebuildMaxLevelLoss = RPGMut.RebuildMaxLevelLoss;
-
-		//copy the superweapon ammo list for replication, clients read their own ini
-		SuperAmmoNames = "";
-		for(i = 0; i < RPGMut.SuperAmmoList.Length; i++)
-			SuperAmmoNames = SuperAmmoNames $ string(RPGMut.SuperAmmoList[i]) $ ";";
-		bSuperAmmoNamesSet = true;
 
 		bGameEnded = false;
 		bImposter = false;
@@ -2457,42 +2445,9 @@ simulated function bool HasAmmoAbility()
 		|| HasAbility(class'Ability_AmmoRegen') > 0;
 }
 
-simulated function BuildSuperAmmoList()
-{
-	local string S, Entry;
-	local int P;
-	local class<Ammunition> AC;
-
-	bSuperAmmoListBuilt = true;
-	SuperAmmoList.Length = 0;
-	S = SuperAmmoNames;
-	while(S != "") {
-		P = InStr(S, ";");
-		if(P < 0) {
-			Entry = S;
-			S = "";
-		} else {
-			Entry = Left(S, P);
-			S = Mid(S, P + 1);
-		}
-		AC = class<Ammunition>(DynamicLoadObject(Entry, class'Class'));
-		if(AC != None) {
-			SuperAmmoList.Length = SuperAmmoList.Length + 1;
-			SuperAmmoList[SuperAmmoList.Length - 1] = AC;
-		}
-	}
-}
-
-//same list on server and client; until the server's list arrives nothing counts as convertible
 simulated function bool IsConvertibleAmmo(class<Ammunition> AC)
 {
-	if(AC == None || AC.default.MaxAmmo < 5 || !bSuperAmmoNamesSet)
-		return false;
-
-	if(!bSuperAmmoListBuilt)
-		BuildSuperAmmoList();
-
-	return class'Util'.static.InArray(AC, SuperAmmoList) < 0;
+	return AC != None && AC.default.MaxAmmo >= 5;
 }
 
 simulated function bool CanConvertWeapon(Weapon W)
