@@ -67,6 +67,7 @@ struct GrantWeapon
     var bool bForce;
 };
 var array<GrantWeapon> GrantQueue, GrantFavQueue;
+var bool bRestoreLastWeapon; //restore LastSelectedWeapon once the grant queue has drained
 
 //parallel daredevil points counter
 var int DaredevilPoints;
@@ -1033,6 +1034,9 @@ function Timer()
 	
 	//Clean monsters
 	PruneDeadMonsters();
+
+	if(bRestoreLastWeapon || GrantFavQueue.Length > 0 || GrantQueue.Length > 0)
+		ProcessGrantQueue(); //drain paced weapon grants
 	
 	//Clean turrets
 	x = 0;
@@ -1350,23 +1354,11 @@ function ModifyPlayer(Pawn Other)
 	if(bDebugGrantLog)
 		Log("GrantLog ModifyPlayer" @ PRI.PlayerName @ "queued" @ GrantFavQueue.Length + GrantQueue.Length, 'TitanRPG');
 
-	ProcessGrantQueue(); //give weapons
+	bRestoreLastWeapon = true;
+	ProcessGrantQueue(); //give weapons (paced, the Timer drains the rest)
 
 	if(bDebugGrantLog)
 		LogGrantState("after grants", Other);
-
-	//Restore last selected weapon
-	if(LastSelectedWeapon.WeaponClass != None)
-	{
-		for(Inv = Other.Inventory; Inv != None; Inv = Inv.Inventory)
-		{
-			if(Inv.class == LastSelectedWeapon.WeaponClass)
-			{
-				ClientSwitchToWeapon(Weapon(Inv));
-				break;
-			}
-		}
-	}
 
 	if(bTeamChanged)
 	{
@@ -2701,26 +2693,59 @@ function GrantQueuedWeapon(GrantWeapon GW) {
 
 function ProcessGrantQueue()
 {
-	local int i;
-	
-	if(Controller.Pawn == None)
-		return;
-	
-	if(GrantFavQueue.Length == 0 && GrantQueue.Length == 0)
+	local int Budget;
+
+	if(Controller.Pawn != None)
+	{
+		//grant at most RegrantFrequency weapons per call, favorites first
+		Budget = GetRegrantFrequency();
+		if(Budget <= 0)
+			Budget = GrantFavQueue.Length + GrantQueue.Length;
+
+		while(Budget > 0 && GrantFavQueue.Length > 0)
+		{
+			GrantQueuedWeapon(GrantFavQueue[0]);
+			GrantFavQueue.Remove(0, 1);
+			Budget--;
+		}
+
+		while(Budget > 0 && GrantQueue.Length > 0)
+		{
+			GrantQueuedWeapon(GrantQueue[0]);
+			GrantQueue.Remove(0, 1);
+			Budget--;
+		}
+	}
+
+	if(bRestoreLastWeapon && Controller.Pawn != None && GrantFavQueue.Length == 0 && GrantQueue.Length == 0)
+	{
+		bRestoreLastWeapon = false;
+		RestoreLastSelectedWeapon();
+	}
+}
+
+function int GetRegrantFrequency()
+{
+	if(RPGMut == None)
+		return 0;
+	return RPGMut.RegrantFrequency;
+}
+
+function RestoreLastSelectedWeapon()
+{
+	local Inventory Inv;
+
+	if(LastSelectedWeapon.WeaponClass == None)
 		return;
 
-	//grant favorite weapons first
-	for(i = 0; i < GrantFavQueue.Length; i++)
-		GrantQueuedWeapon(GrantFavQueue[i]);
-	
-	GrantFavQueue.Length = 0;
-	
-	//now try the others
-	for(i = 0; i < GrantQueue.Length; i++) {
-		GrantQueuedWeapon(GrantQueue[i]);
-    }
-	
-	GrantQueue.Length = 0;
+	for(Inv = Controller.Pawn.Inventory; Inv != None; Inv = Inv.Inventory)
+	{
+		if(Inv.class == LastSelectedWeapon.WeaponClass)
+		{
+			ClientSwitchToWeapon(Weapon(Inv));
+			break;
+		}
+	}
 }
 
 //Add to weapon grant queue

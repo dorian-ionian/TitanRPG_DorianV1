@@ -43,6 +43,7 @@ var config float MaxInvasionDamageAdjustment; //hard cap on each monster's damag
 var config bool bAverageAllPlayerLevels; //if True, bAutoAdjustInvasionLevel uses the average level of all players instead of the lowest
 var config bool bShowMonsterLevel; //shows a floating label above Invasion monsters with their name and RPG level
 var config bool bFakeBotLevels; //if True, half of the bots are temporary (not saved, level follows their team's humans); if False, all bots are normal
+var config int RegrantFrequency; //queued weapons regranted per second on respawn (0 = all at once)
 
 //OLTeamGames support
 var bool bOLTeamGames;
@@ -1809,6 +1810,7 @@ defaultproperties
 	bAverageAllPlayerLevels=False
 	bShowMonsterLevel=False
 	bFakeBotLevels=True
+	RegrantFrequency=4
 	SaveDuringGameInterval=0
 	StartingLevel=1
 	StartingStatPoints=0
