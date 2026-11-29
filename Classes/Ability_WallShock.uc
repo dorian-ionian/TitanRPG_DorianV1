@@ -3,6 +3,12 @@ class Ability_WallShock extends RPGAbility;
 var config float DamagePerLevel;	// damage per shock pulse for each ability level
 var config float ShockInterval;	// seconds between shock pulses
 
+replication
+{
+	reliable if(Role == ROLE_Authority)
+		DamagePerLevel;
+}
+
 // Electrifies a newly spawned wall. The wall then damages enemy monsters near it on each pulse.
 function ModifyWall(RPGDestructibleWall W, Pawn Other) {
 	local float Dmg;
