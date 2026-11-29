@@ -2563,7 +2563,7 @@ function RaiseAmmoCap(Weapon W, int Mode, int Amount)
 		return;
 
 	AC = class'Util'.static.ResolveWeaponAmmoClass(W, Mode);
-	if(AC == None)
+	if(AC == None || !IsConvertibleAmmo(AC))
 		return;
 
 	Inst = Ammunition(Controller.Pawn.FindInventoryType(AC));
