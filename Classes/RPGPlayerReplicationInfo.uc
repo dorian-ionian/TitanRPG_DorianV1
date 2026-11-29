@@ -9,6 +9,9 @@ var MutTitanRPG RPGMut;
 
 var bool bImposter;
 
+//logs Max Ammo cap changes in SweepOwnedAmmo; FALSE by default
+var config bool bDebugAmmoLog;
+
 //Temporary bot: its level follows the human team average and is never saved
 var bool bTempBot;
 
@@ -2562,8 +2565,11 @@ simulated function SweepOwnedAmmo()
 			A = Ammunition(Inv);
 			if(A != None && IsConvertibleAmmo(A.class)) {
 				MaxAmmo = GetOwnerAmmoMax(A.class);
-				if(A.MaxAmmo != MaxAmmo)
+				if(A.MaxAmmo != MaxAmmo) {
+					if(bDebugAmmoLog)
+						Log("RPGAmmoDebug:" @ Controller.PlayerReplicationInfo.PlayerName @ A @ "MaxAmmo" @ A.MaxAmmo @ "->" @ MaxAmmo);
 					A.MaxAmmo = MaxAmmo;
+				}
 			}
 		}
 	}
