@@ -67,7 +67,9 @@ var config array<WeaponModifier> WeaponModifiers;
 var int TotalModifierChance;
 
 //Stuff
-var config array<class<Ammunition> > SuperAmmoClasses;
+//names, not classes: an unloaded or unqualified class name in an ini array silently becomes None
+var config array<string> SuperAmmoClasses;
+var array<class<Ammunition> > SuperAmmoList; //resolved from SuperAmmoClasses at start
 
 var config int MaxMonsters; //minimum MaxMonsters per player...
 var config bool bMonstersDie; //if True, all monsters summoned by a player die when the player dies
@@ -106,7 +108,38 @@ static final function MutTitanRPG Instance(LevelInfo Level)
 //returns true if the specified ammo belongs to a weapon that we consider a superweapon
 final function bool IsSuperWeaponAmmo(class<Ammunition> AmmoClass)
 {
-	return (AmmoClass.default.MaxAmmo < 5 || class'Util'.static.InArray(AmmoClass, SuperAmmoClasses) >= 0);
+	return (AmmoClass.default.MaxAmmo < 5 || class'Util'.static.InArray(AmmoClass, SuperAmmoList) >= 0);
+}
+
+//"Package.Class" resolves directly; a bare "Class" is matched against loaded ammo classes
+final function ResolveSuperAmmoClasses()
+{
+	local int i;
+	local string Name;
+	local class C;
+	local class<Ammunition> AC;
+
+	SuperAmmoList.Length = 0;
+	for(i = 0; i < SuperAmmoClasses.Length; i++) {
+		Name = SuperAmmoClasses[i];
+		AC = None;
+		if(InStr(Name, ".") >= 0)
+			AC = class<Ammunition>(DynamicLoadObject(Name, class'Class'));
+		else {
+			foreach AllObjects(class'Class', C) {
+				if(string(C.Name) ~= Name && ClassIsChildOf(C, class'Ammunition')) {
+					AC = class<Ammunition>(C);
+					break;
+				}
+			}
+		}
+
+		if(AC != None) {
+			SuperAmmoList.Length = SuperAmmoList.Length + 1;
+			SuperAmmoList[SuperAmmoList.Length - 1] = AC;
+		} else
+			Warn("SuperAmmoClasses entry not found: "$Name);
+	}
 }
 
 final function class<RPGAbility> ResolveAbility(string Alias)
@@ -273,6 +306,8 @@ event PostBeginPlay()
         }
     }
 	
+	ResolveSuperAmmoClasses();
+
 	//RPG Rules
 	Rules = Spawn(class'RPGRules');
 	Rules.RPGMut = self;
@@ -1776,9 +1811,9 @@ defaultproperties
 	PointsPerLevel=5
 	LevelDiffExpGainDiv=100.00
 	MaxLevelupEffectStacking=1
-	SuperAmmoClasses(0)=class'XWeapons.RedeemerAmmo'
-	SuperAmmoClasses(1)=class'XWeapons.BallAmmo'
-	SuperAmmoClasses(2)=class'XWeapons.TransAmmo'
+	SuperAmmoClasses(0)="XWeapons.RedeemerAmmo"
+	SuperAmmoClasses(1)="XWeapons.BallAmmo"
+	SuperAmmoClasses(2)="XWeapons.TransAmmo"
 	bAddToServerPackages=True
 	GroupName="TitanRPG"
 	FriendlyName="TitanRPG 1.71 BETA" //also used in Server Browser

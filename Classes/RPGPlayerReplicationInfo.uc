@@ -339,9 +339,8 @@ simulated event BeginPlay()
 
 		//copy the superweapon ammo list for replication, clients read their own ini
 		SuperAmmoNames = "";
-		for(i = 0; i < RPGMut.SuperAmmoClasses.Length; i++)
-			if(RPGMut.SuperAmmoClasses[i] != None)
-				SuperAmmoNames = SuperAmmoNames $ string(RPGMut.SuperAmmoClasses[i]) $ ";";
+		for(i = 0; i < RPGMut.SuperAmmoList.Length; i++)
+			SuperAmmoNames = SuperAmmoNames $ string(RPGMut.SuperAmmoList[i]) $ ";";
 		bSuperAmmoNamesSet = true;
 
 		bGameEnded = false;
