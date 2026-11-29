@@ -458,7 +458,8 @@ simulated event Tick(float dt) {
         if(bResetPendingWeapon) {
             bResetPendingWeapon = false;
             
-            if(Instigator != None) {
+            //only clear our own HUD placeholder, never a real switch the player started
+            if(Instigator != None && Instigator.PendingWeapon == Weapon) {
                 Instigator.PendingWeapon = None;
             }
         }
@@ -492,7 +493,7 @@ simulated function ClientIdentify() {
         Weapon.ItemName = ConstructItemName(Weapon.class, Modifier);
         Description = "";
         
-        if(Instigator.Weapon == Weapon) {
+        if(Instigator.Weapon == Weapon && Instigator.PendingWeapon == None) {
             //Hud hack - force display of weapon name as if it has just been selected
             Instigator.PendingWeapon = Weapon;
             bResetPendingWeapon = true;
@@ -504,7 +505,7 @@ simulated function ClientRestore() {
     if(Role < ROLE_Authority) {
         Weapon.ItemName = Weapon.default.ItemName;
         
-        if(Instigator.Weapon == Weapon) {
+        if(Instigator.Weapon == Weapon && Instigator.PendingWeapon == None) {
             Instigator.PendingWeapon = Weapon;
         }
     }
