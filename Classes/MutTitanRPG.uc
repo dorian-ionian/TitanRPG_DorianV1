@@ -283,6 +283,10 @@ event PreBeginPlay() {
 	if(Level.Game.PlayerControllerClassName ~= "XGame.xPlayer") //don't replace another mod's xPlayer replacement
 		Level.Game.PlayerControllerClassName = PackageName $ ".TitanPlayerController";
 
+	//swap in the pawn subclass that cycles weapons without recursion
+	if(Level.Game.DefaultPlayerClassName ~= "InvasionProv1_7.InvasionProxPawn")
+		Level.Game.DefaultPlayerClassName = PackageName $ ".RPGPlayerPawn";
+
 	//Find specific settings for this gametype
 	GameSettings = new(None, GetGameSettingsName(Level.Game)) class'RPGGameSettings';
 	
