@@ -12,7 +12,6 @@ var config int PA, XN; //points available, experience needed
 var config array<string> AB; //ability aliases (mapped to class refs in RPGPlayerReplicationInfo)
 var config array<int> AL; //ability levels
 
-var config string LSP; //last selected artifact class, restored on respawn and map change
 var config int SMP; //last monster summon selection page (0-based)
 
 var config array<string> WP; //weapon class names with recorded kills

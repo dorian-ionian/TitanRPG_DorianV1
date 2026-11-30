@@ -1391,11 +1391,6 @@ function bool PreventDeath(Pawn Killed, Controller Killer, class<DamageType> dam
 
 	if (KilledRPRI != None)
 	{
-		if(Killed.SelectedItem != None)
-			KilledRPRI.LastSelectedPowerupType = Killed.SelectedItem.class;
-		else
-			KilledRPRI.LastSelectedPowerupType = None;
-		
 		//detect whether this player switched teams
 		if(Level.Game.bTeamGame && KilledRPRI.PRI.Team.TeamIndex != KilledRPRI.Team)
 		{

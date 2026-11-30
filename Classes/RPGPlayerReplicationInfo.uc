@@ -45,7 +45,6 @@ struct FavoriteWeapon
 var array<FavoriteWeapon> FavoriteWeapons;
 
 //Weapon and Artifact Restoration
-var class<Powerups> LastSelectedPowerupType;
 var int SummonPage; //server: last monster summon selection page, saved in RPGData
 
 var Weapon SwitchToWeapon; //client
@@ -970,10 +969,6 @@ simulated event Tick(float dt)
 				UpdateMasteryTier();
 		}
 
-		//Remember the selected artifact so it is restored on respawn and saved across map changes
-		if(Controller.Pawn != None && Controller.Pawn.SelectedItem != None)
-			LastSelectedPowerupType = Controller.Pawn.SelectedItem.class;
-
 		//Check weapon
 		if(Controller.Pawn != None && !Controller.Pawn.IsA('Vehicle'))
 		{
@@ -1324,7 +1319,6 @@ function LogGrantState(string Stage, Pawn P)
 
 function ModifyPlayer(Pawn Other)
 {
-	local Inventory Inv;
 	local int i;
 	
 	if(Level.Game.bTeamGame)
@@ -1362,14 +1356,6 @@ function ModifyPlayer(Pawn Other)
         AnnounceBotRoles();
 	}
 	bTeamChanged = false;
-	
-	//Restore last selected artifact
-	if(LastSelectedPowerupType != None)
-	{
-		Inv = Other.FindInventoryType(LastSelectedPowerupType);
-		if(Inv != None)
-			Other.SelectedItem = Powerups(Inv);
-	}
 	
 	if(Other.SelectedItem == None) //if not possible, do this
 		Other.NextItem();
@@ -1848,8 +1834,6 @@ function LoadData(RPGData Data)
 	NeededExp = DataObject.XN;
 	UpdateMasteryTier();
 
-	if(DataObject.LSP != "")
-		LastSelectedPowerupType = class<Powerups>(DynamicLoadObject(DataObject.LSP, class'Class', true));
 	SummonPage = DataObject.SMP;
 	
 	Abilities.Remove(0, Abilities.Length);
@@ -1925,9 +1909,6 @@ function SaveData()
 	DataObject.XP = Experience;
 	DataObject.XN = NeededExp;
 
-	DataObject.LSP = "";
-	if(LastSelectedPowerupType != None)
-		DataObject.LSP = string(LastSelectedPowerupType);
 	DataObject.SMP = SummonPage;
 
 	DataObject.AB.Remove(0, DataObject.AB.Length);
