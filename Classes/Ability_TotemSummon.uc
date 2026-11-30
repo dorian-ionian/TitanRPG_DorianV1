@@ -66,7 +66,6 @@ function GrantArtifact(Pawn Other) {
 	Artifact = Other.Spawn(class'Artifact_SummonTotem');
 	if(Artifact != None)
 	{
-		Artifact.bAlwaysRelevant = true;
 		Artifact.NetPriority = 10.0;
 		Artifact.TotemTypes.Length = 0;
 		for(i = 0; i < TotemTypes.Length; i++)

@@ -2667,7 +2667,6 @@ function GrantQueuedWeapon(GrantWeapon GW) {
 
     W = Controller.Pawn.Spawn(GW.WeaponClass);
     if(W != None) {
-        W.bAlwaysRelevant = true;
         W.NetPriority = 10.0;
         if(GW.ModifierClass == None && !GW.bForce) {
             GW.ModifierClass = RPGMut.GetRandomWeaponModifier(
