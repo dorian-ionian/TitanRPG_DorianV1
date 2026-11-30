@@ -66,6 +66,7 @@ struct GrantWeapon
     var bool bForce;
 };
 var array<GrantWeapon> GrantQueue, GrantFavQueue;
+var array< class<Inventory> > GrantInvQueue; //non-weapon items (artifacts) paced with the weapon queue
 
 //parallel daredevil points counter
 var int DaredevilPoints;
@@ -1030,8 +1031,8 @@ function Timer()
 	//Clean monsters
 	PruneDeadMonsters();
 
-	if(GrantFavQueue.Length > 0 || GrantQueue.Length > 0)
-		ProcessGrantQueue(); //drain paced weapon grants
+	if(GrantFavQueue.Length > 0 || GrantQueue.Length > 0 || GrantInvQueue.Length > 0)
+		ProcessGrantQueue(); //drain paced weapon and item grants
 	
 	//Clean turrets
 	x = 0;
@@ -1347,7 +1348,7 @@ function ModifyPlayer(Pawn Other)
 	}
 	
 	if(bDebugGrantLog)
-		Log("GrantLog ModifyPlayer" @ PRI.PlayerName @ "queued" @ GrantFavQueue.Length + GrantQueue.Length, 'TitanRPG');
+		Log("GrantLog ModifyPlayer" @ PRI.PlayerName @ "queued" @ GrantFavQueue.Length + GrantQueue.Length + GrantInvQueue.Length, 'TitanRPG');
 
 	ProcessGrantQueue(); //give weapons (paced, the Timer drains the rest)
 
@@ -2718,13 +2719,14 @@ function GrantQueuedWeapon(GrantWeapon GW) {
 function ProcessGrantQueue()
 {
 	local int Budget;
+	local Pawn P;
 
 	if(Controller.Pawn != None)
 	{
-		//grant at most RegrantFrequency weapons per call, favorites first
+		//grant at most RegrantFrequency items per call, favorites first, then artifacts
 		Budget = GetRegrantFrequency();
 		if(Budget <= 0)
-			Budget = GrantFavQueue.Length + GrantQueue.Length;
+			Budget = GrantFavQueue.Length + GrantQueue.Length + GrantInvQueue.Length;
 
 		while(Budget > 0 && GrantFavQueue.Length > 0)
 		{
@@ -2739,7 +2741,34 @@ function ProcessGrantQueue()
 			GrantQueue.Remove(0, 1);
 			Budget--;
 		}
+
+		//artifacts go to the driver when the controller is in a vehicle, like ModifyPawn does
+		P = Controller.Pawn;
+		if(Vehicle(P) != None)
+			P = Vehicle(P).Driver;
+
+		while(Budget > 0 && GrantInvQueue.Length > 0 && P != None)
+		{
+			class'Util'.static.GiveInventory(P, GrantInvQueue[0]);
+			GrantInvQueue.Remove(0, 1);
+			Budget--;
+		}
 	}
+}
+
+//Add a non-weapon item (artifact) to the paced grant queue
+function QueueInventory(class<Inventory> InventoryClass)
+{
+	local int i;
+
+	if(InventoryClass == None)
+		return;
+	for(i = 0; i < GrantInvQueue.Length; i++)
+	{
+		if(GrantInvQueue[i] == InventoryClass)
+			return;
+	}
+	GrantInvQueue[GrantInvQueue.Length] = InventoryClass;
 }
 
 function int GetRegrantFrequency()

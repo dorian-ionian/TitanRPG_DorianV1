@@ -477,7 +477,7 @@ function ModifyPawn(Pawn Other)
             if(ClassIsChildOf(GrantItem[x].InventoryClass, class'Weapon')) {
                 RPRI.QueueWeapon(class<Weapon>(GrantItem[x].InventoryClass), None, 0, 0, 0);
             } else {
-                class'Util'.static.GiveInventory(Other, GrantItem[x].InventoryClass);
+                RPRI.QueueInventory(GrantItem[x].InventoryClass);
             }
         }
 	}
