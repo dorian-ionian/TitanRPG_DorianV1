@@ -43,12 +43,15 @@ function ModifyRPRI() {
 }
 
 function ModifyPawn(Pawn Other) {
+	Super.ModifyPawn(Other);
+	RPRI.QueueAbilityArtifact(Self);
+}
+
+function GrantArtifact(Pawn Other) {
 	local int i;
 	local Artifact_SummonTotem.TotemTypeStruct ArtifactTotem;
 	local Artifact_SummonTotem Artifact;
 	local bool bSelect;
-	
-	Super.ModifyPawn(Other);
 	
 	Artifact = Artifact_SummonTotem(Other.FindInventoryType(class'Artifact_SummonTotem'));
 	if(Artifact != None)

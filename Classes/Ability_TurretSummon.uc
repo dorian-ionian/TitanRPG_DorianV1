@@ -43,12 +43,15 @@ function ModifyRPRI() {
 }
 
 function ModifyPawn(Pawn Other) {
+	Super.ModifyPawn(Other);
+	RPRI.QueueAbilityArtifact(Self);
+}
+
+function GrantArtifact(Pawn Other) {
 	local int i;
 	local Artifact_SummonTurret.TurretTypeStruct ArtifactTurret;
 	local Artifact_SummonTurret Artifact;
 	local bool bSelect;
-	
-	Super.ModifyPawn(Other);
 	
 	Artifact = Artifact_SummonTurret(Other.FindInventoryType(class'Artifact_SummonTurret'));
 	if(Artifact != None)

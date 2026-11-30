@@ -487,6 +487,11 @@ function ModifyPawn(Pawn Other)
  */
 function ModifyWeapon(Weapon Weapon);
 
+/* Grant this ability's artifacts to a pawn. Called from the paced artifact queue, so it may run
+ * a few seconds after ModifyPawn. Override it when the artifact needs setup after spawning.
+ */
+function GrantArtifact(Pawn Other);
+
 /* Modify any artifact item given to the player.
  */
 function ModifyArtifact(RPGArtifact A);

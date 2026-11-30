@@ -1,9 +1,8 @@
 class Ability_Chute extends RPGAbility;
 
-function ModifyPawn(Pawn Other)
-{
+function ModifyPawn(Pawn Other) {
 	Super.ModifyPawn(Other);
-	class'Util'.static.GiveInventory(Other, class'Artifact_Chute', true);
+	RPRI.QueueInventory(class'Artifact_Chute');
 }
 
 defaultproperties

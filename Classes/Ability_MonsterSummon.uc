@@ -51,10 +51,14 @@ static function FillArtifact(Artifact_SummonMonster Artifact, RPGPlayerReplicati
 
 function ModifyPawn(Pawn Other)
 {
+	Super.ModifyPawn(Other);
+	RPRI.QueueAbilityArtifact(Self);
+}
+
+function GrantArtifact(Pawn Other)
+{
 	local Artifact_SummonMonster Artifact;
 	local bool bSelect;
-	
-	Super.ModifyPawn(Other);
 	
 	Artifact = Artifact_SummonMonster(Other.FindInventoryType(class'Artifact_SummonMonster'));
 	if(Artifact != None)

@@ -37,14 +37,14 @@ function ModifyPawn(Pawn Other) {
 
 // Grants every wall type artifact and the demolish artifacts. The Wall Placer uses whichever wall type is selected.
 function GrantWallVariants(Pawn Other) {
-	class'Util'.static.GiveInventory(Other, class'Artifact_WallLowCover');
-	class'Util'.static.GiveInventory(Other, class'Artifact_WallTough');
-	class'Util'.static.GiveInventory(Other, class'Artifact_WallThick');
-	class'Util'.static.GiveInventory(Other, class'Artifact_WallSingleColumn');
-	class'Util'.static.GiveInventory(Other, class'Artifact_WallCurved');
-	class'Util'.static.GiveInventory(Other, class'Artifact_WallHalfDome');
-	class'Util'.static.GiveInventory(Other, class'Artifact_DemolishLastWall');
-	class'Util'.static.GiveInventory(Other, class'Artifact_DemolishAllWalls');
+	RPRI.QueueInventory(class'Artifact_WallLowCover');
+	RPRI.QueueInventory(class'Artifact_WallTough');
+	RPRI.QueueInventory(class'Artifact_WallThick');
+	RPRI.QueueInventory(class'Artifact_WallSingleColumn');
+	RPRI.QueueInventory(class'Artifact_WallCurved');
+	RPRI.QueueInventory(class'Artifact_WallHalfDome');
+	RPRI.QueueInventory(class'Artifact_DemolishLastWall');
+	RPRI.QueueInventory(class'Artifact_DemolishAllWalls');
 }
 
 defaultproperties {

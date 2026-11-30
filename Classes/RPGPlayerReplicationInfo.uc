@@ -67,6 +67,7 @@ struct GrantWeapon
 };
 var array<GrantWeapon> GrantQueue, GrantFavQueue;
 var array< class<Inventory> > GrantInvQueue; //non-weapon items (artifacts) paced with the weapon queue
+var array<RPGAbility> GrantAbilityQueue; //abilities whose GrantArtifact() runs under the artifact budget
 
 //parallel daredevil points counter
 var int DaredevilPoints;
@@ -1031,7 +1032,7 @@ function Timer()
 	//Clean monsters
 	PruneDeadMonsters();
 
-	if(GrantFavQueue.Length > 0 || GrantQueue.Length > 0 || GrantInvQueue.Length > 0)
+	if(GrantFavQueue.Length > 0 || GrantQueue.Length > 0 || GrantInvQueue.Length > 0 || GrantAbilityQueue.Length > 0)
 		ProcessGrantQueue(); //drain paced weapon and item grants
 	
 	//Clean turrets
@@ -1348,7 +1349,7 @@ function ModifyPlayer(Pawn Other)
 	}
 	
 	if(bDebugGrantLog)
-		Log("GrantLog ModifyPlayer" @ PRI.PlayerName @ "queued" @ GrantFavQueue.Length + GrantQueue.Length + GrantInvQueue.Length, 'TitanRPG');
+		Log("GrantLog ModifyPlayer" @ PRI.PlayerName @ "queued" @ GrantFavQueue.Length + GrantQueue.Length + GrantInvQueue.Length + GrantAbilityQueue.Length, 'TitanRPG');
 
 	ProcessGrantQueue(); //give weapons (paced, the Timer drains the rest)
 
@@ -2724,7 +2725,7 @@ function ProcessGrantQueue()
 	if(Controller.Pawn != None)
 	{
 		//weapons and artifacts each get their own per-call budget, favorites first
-		WBudget = GetWeaponRegrantFrequency();
+		WBudget = GetWeaponGrantFrequency();
 		if(WBudget <= 0)
 			WBudget = GrantFavQueue.Length + GrantQueue.Length;
 
@@ -2742,22 +2743,46 @@ function ProcessGrantQueue()
 			WBudget--;
 		}
 
-		ABudget = GetArtifactRegrantFrequency();
+		ABudget = GetArtifactGrantFrequency();
 		if(ABudget <= 0)
-			ABudget = GrantInvQueue.Length;
+			ABudget = GrantInvQueue.Length + GrantAbilityQueue.Length;
 
 		//artifacts go to the driver when the controller is in a vehicle, like ModifyPawn does
 		P = Controller.Pawn;
 		if(Vehicle(P) != None)
 			P = Vehicle(P).Driver;
 
-		while(ABudget > 0 && GrantInvQueue.Length > 0 && P != None)
+		while(ABudget > 0 && P != None && (GrantInvQueue.Length > 0 || GrantAbilityQueue.Length > 0))
 		{
-			class'Util'.static.GiveInventory(P, GrantInvQueue[0]);
-			GrantInvQueue.Remove(0, 1);
+			if(GrantInvQueue.Length > 0)
+			{
+				class'Util'.static.GiveInventory(P, GrantInvQueue[0]);
+				GrantInvQueue.Remove(0, 1);
+			}
+			else
+			{
+				if(GrantAbilityQueue[0] != None)
+					GrantAbilityQueue[0].GrantArtifact(P);
+				GrantAbilityQueue.Remove(0, 1);
+			}
 			ABudget--;
 		}
 	}
+}
+
+//Add an ability whose artifacts are granted under the artifact budget
+function QueueAbilityArtifact(RPGAbility Ability)
+{
+	local int i;
+
+	if(Ability == None)
+		return;
+	for(i = 0; i < GrantAbilityQueue.Length; i++)
+	{
+		if(GrantAbilityQueue[i] == Ability)
+			return;
+	}
+	GrantAbilityQueue[GrantAbilityQueue.Length] = Ability;
 }
 
 //Add a non-weapon item (artifact) to the paced grant queue
@@ -2775,18 +2800,18 @@ function QueueInventory(class<Inventory> InventoryClass)
 	GrantInvQueue[GrantInvQueue.Length] = InventoryClass;
 }
 
-function int GetWeaponRegrantFrequency()
+function int GetWeaponGrantFrequency()
 {
 	if(RPGMut == None)
 		return 0;
-	return RPGMut.WeaponRegrantFrequency;
+	return RPGMut.WeaponGrantFrequency;
 }
 
-function int GetArtifactRegrantFrequency()
+function int GetArtifactGrantFrequency()
 {
 	if(RPGMut == None)
 		return 0;
-	return RPGMut.ArtifactRegrantFrequency;
+	return RPGMut.ArtifactGrantFrequency;
 }
 
 //Add to weapon grant queue
