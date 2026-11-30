@@ -462,7 +462,10 @@ function ScoreKill(Controller Killer, Controller Killed)
 					Credits the weapon that dealt the killing blow; artifact damage types are not weapon kills
 				*/
 				if(KillWeaponType == None && KillCreditWeapon != None)
+				{
 					KillerRPRI.AddWeaponKill(KillCreditWeapon);
+					KillerRPRI.AddSpawnKill(KillCreditWeapon); //ranks Denial's saved weapons
+				}
 			
 				/*
 					EXPERIENCE

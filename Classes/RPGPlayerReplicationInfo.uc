@@ -63,8 +63,15 @@ struct GrantWeapon
 	var int Modifier;
 	var int Ammo[2]; //extra ammo per fire mode. 0 = none, -1 = full
     var bool bForce;
+    var bool bSaved; //regranted by Denial; replaces configability grants and ranks by SavedKills
+    var int SavedKills;
 };
 var array<GrantWeapon> GrantQueue, GrantFavQueue;
+
+//kills per weapon class this spawn, used to rank Denial's saved weapons
+var array< class<Weapon> > SpawnKillWeapons;
+var array<int> SpawnKillCounts;
+var int WeaponGrantLimitInfo; //server's WeaponGrantLimit, replicated so the Denial description can show it
 var array< class<Inventory> > GrantInvQueue; //non-weapon items (artifacts) paced with the weapon queue
 var array<RPGAbility> GrantAbilityQueue; //abilities whose GrantArtifact() runs under the artifact budget
 
@@ -197,6 +204,7 @@ replication
 	reliable if(Role == ROLE_Authority && bNetDirty)
 		bImposter, RPGLevel, Experience, PointsAvailable, NeededExp,
 		bGameEnded, HeldWeaponTitle, HeldWeaponTier, HeldWeaponName, bHasWeaponProficiency,
+		WeaponGrantLimitInfo,
 		HeldWeaponTitle2, HeldWeaponTier2, HeldWeaponName2,
 		NumMines, NumMonsters, NumTurrets, NumTotems,
 		MaxMines, MaxTurrets, MaxMonsters, MaxTotems,
@@ -333,6 +341,7 @@ simulated event BeginPlay()
 			Destroy();
 			return;
 		}
+		WeaponGrantLimitInfo = RPGMut.WeaponGrantLimit;
 
 		//copy rebuild info for replication
 		bAllowRebuild = RPGMut.bAllowRebuild;
@@ -1326,6 +1335,10 @@ function ModifyPlayer(Pawn Other)
 
 	//must be emptied to avoid lifetime PDP "protection"...
 	ThrownWeapons.Length = 0;
+
+	//kills are counted per spawn, so start this spawn from zero
+	SpawnKillWeapons.Length = 0;
+	SpawnKillCounts.Length = 0;
 	
 	if(Other != Controller.Pawn)
 	{
@@ -1341,6 +1354,8 @@ function ModifyPlayer(Pawn Other)
 		if(Abilities[i].bAllowed)
 			Abilities[i].ModifyPawn(Other);
 	}
+
+	ApplyWeaponGrantLimit(); //after all abilities have queued their weapons
 	
 	if(bDebugGrantLog)
 		Log("GrantLog ModifyPlayer" @ PRI.PlayerName @ "queued" @ GrantFavQueue.Length + GrantQueue.Length + GrantInvQueue.Length + GrantAbilityQueue.Length, 'TitanRPG');
@@ -2781,6 +2796,167 @@ function QueueInventory(class<Inventory> InventoryClass)
 	GrantInvQueue[GrantInvQueue.Length] = InventoryClass;
 }
 
+//Denial's saved weapons replace configability grants for this spawn. The remaining weapons
+//are then capped at WeaponGrantLimit (0 = unlimited). The default Assault Rifle and Shield Gun
+//never count toward the cap.
+function ApplyWeaponGrantLimit()
+{
+	local int Q, i, Limit, Counted, WQ, WI;
+	local bool bHasSaved;
+	local GrantWeapon GW;
+
+	if(RPGMut == None)
+		return;
+
+	bHasSaved = false;
+	for(Q = 0; Q < 2; Q++)
+	{
+		for(i = 0; i < GrantQueueCount(Q); i++)
+		{
+			GW = GrantQueueAt(Q, i);
+			if(GW.bSaved)
+				bHasSaved = true;
+		}
+	}
+
+	if(bHasSaved)
+	{
+		for(Q = 0; Q < 2; Q++)
+		{
+			for(i = GrantQueueCount(Q) - 1; i >= 0; i--)
+			{
+				GW = GrantQueueAt(Q, i);
+				if(!GW.bSaved)
+					GrantQueueRemove(Q, i);
+			}
+		}
+	}
+
+	Limit = RPGMut.WeaponGrantLimit;
+	if(Limit <= 0)
+		return;
+
+	Counted = CountLimitedWeapons();
+	while(Counted > Limit && FindWeaponToDrop(bHasSaved, WQ, WI))
+	{
+		GrantQueueRemove(WQ, WI);
+		Counted--;
+	}
+}
+
+function bool IsLimitedWeapon(class<Weapon> WeaponClass)
+{
+	return !ClassIsChildOf(WeaponClass, class'XWeapons.AssaultRifle') && !ClassIsChildOf(WeaponClass, class'XWeapons.ShieldGun');
+}
+
+function int CountLimitedWeapons()
+{
+	local int Q, i, n;
+	local GrantWeapon GW;
+
+	n = 0;
+	for(Q = 0; Q < 2; Q++)
+	{
+		for(i = 0; i < GrantQueueCount(Q); i++)
+		{
+			GW = GrantQueueAt(Q, i);
+			if(IsLimitedWeapon(GW.WeaponClass))
+				n++;
+		}
+	}
+	return n;
+}
+
+//saved mode drops the entry with the fewest kills; otherwise a uniformly random limited entry
+function bool FindWeaponToDrop(bool bSavedMode, out int WQ, out int WI)
+{
+	local int Q, i, Seen, BestKills;
+	local bool bFound, bPick;
+	local GrantWeapon GW;
+
+	bFound = false;
+	Seen = 0;
+	for(Q = 0; Q < 2; Q++)
+	{
+		for(i = 0; i < GrantQueueCount(Q); i++)
+		{
+			GW = GrantQueueAt(Q, i);
+			if(!IsLimitedWeapon(GW.WeaponClass))
+				continue;
+
+			Seen++;
+			if(bSavedMode)
+				bPick = !bFound || GW.SavedKills < BestKills;
+			else
+				bPick = Rand(Seen) == 0; //reservoir sampling
+
+			if(bPick)
+			{
+				bFound = true;
+				BestKills = GW.SavedKills;
+				WQ = Q;
+				WI = i;
+			}
+		}
+	}
+	return bFound;
+}
+
+function int GrantQueueCount(int Q)
+{
+	if(Q == 0)
+		return GrantFavQueue.Length;
+	return GrantQueue.Length;
+}
+
+function GrantWeapon GrantQueueAt(int Q, int i)
+{
+	if(Q == 0)
+		return GrantFavQueue[i];
+	return GrantQueue[i];
+}
+
+function GrantQueueRemove(int Q, int i)
+{
+	if(Q == 0)
+		GrantFavQueue.Remove(i, 1);
+	else
+		GrantQueue.Remove(i, 1);
+}
+
+//Record a kill with a weapon this spawn, for ranking Denial's saved weapons
+function AddSpawnKill(class<Weapon> WeaponClass)
+{
+	local int i;
+
+	if(WeaponClass == None)
+		return;
+	for(i = 0; i < SpawnKillWeapons.Length; i++)
+	{
+		if(SpawnKillWeapons[i] == WeaponClass)
+		{
+			SpawnKillCounts[i]++;
+			return;
+		}
+	}
+	SpawnKillWeapons.Length = i + 1;
+	SpawnKillCounts.Length = i + 1;
+	SpawnKillWeapons[i] = WeaponClass;
+	SpawnKillCounts[i] = 1;
+}
+
+function int GetSpawnKills(class<Weapon> WeaponClass)
+{
+	local int i;
+
+	for(i = 0; i < SpawnKillWeapons.Length; i++)
+	{
+		if(SpawnKillWeapons[i] == WeaponClass)
+			return SpawnKillCounts[i];
+	}
+	return 0;
+}
+
 function int GetWeaponGrantFrequency()
 {
 	if(RPGMut == None)
@@ -2796,7 +2972,7 @@ function int GetArtifactGrantFrequency()
 }
 
 //Add to weapon grant queue
-function QueueWeapon(class<Weapon> WeaponClass, class<RPGWeaponModifier> ModifierClass, int Modifier, optional int Ammo1, optional int Ammo2, optional bool bForce)
+function QueueWeapon(class<Weapon> WeaponClass, class<RPGWeaponModifier> ModifierClass, int Modifier, optional int Ammo1, optional int Ammo2, optional bool bForce, optional bool bSaved, optional int SavedKills)
 {
 	local int i;
 	local GrantWeapon GW;
@@ -2822,6 +2998,17 @@ function QueueWeapon(class<Weapon> WeaponClass, class<RPGWeaponModifier> Modifie
 	GW.Ammo[0] = Ammo1;
 	GW.Ammo[1] = Ammo2;
     GW.bForce = bForce;
+    GW.bSaved = bSaved;
+    GW.SavedKills = SavedKills;
+
+    //saved (Denial) weapons are unique per life, so they skip the dedup below
+    if(bSaved) {
+        if(IsFavorite(WeaponClass, ModifierClass))
+            GrantFavQueue[GrantFavQueue.Length] = GW;
+        else
+            GrantQueue[GrantQueue.Length] = GW;
+        return;
+    }
     
     //FIX (Medic/DMN weapons): dedup by WeaponClass when the new entry has no
     //modifier. On death ScoreKill queues (SMG, Medic, 8); on respawn the

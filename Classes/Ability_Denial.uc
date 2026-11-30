@@ -8,6 +8,7 @@ struct StoredWeapon
 	var class<RPGWeaponModifier> ModifierClass;
 	var int Modifier;
 	var int Ammo[2];
+	var int Kills; //kills with this weapon during the life it was saved from
 };
 var array<StoredWeapon> StoredWeapons;
 
@@ -75,6 +76,7 @@ function TryStoreWeapon(Weapon W)
 		return;
 	
     SW.WeaponClass = W.class;
+    SW.Kills = RPRI.GetSpawnKills(W.class);
 
     SW.Ammo[0] = W.AmmoAmount(0);
     SW.Ammo[1] = W.AmmoAmount(1);
@@ -97,6 +99,7 @@ function ModifyPawn(Pawn Other)
 
 	Super.ModifyPawn(Other);
 
+	//saved weapons replace configability grants and are capped by WeaponGrantLimit in RPRI
 	for(i = 0; i < StoredWeapons.Length; i++)
 	{
 		RPRI.QueueWeapon(
@@ -104,17 +107,46 @@ function ModifyPawn(Pawn Other)
 			StoredWeapons[i].ModifierClass,
 			StoredWeapons[i].Modifier,
 			StoredWeapons[i].Ammo[0],
-			StoredWeapons[i].Ammo[1]
+			StoredWeapons[i].Ammo[1],
+			false,
+			true,
+			StoredWeapons[i].Kills
 		);
 	}
 
 	StoredWeapons.Length = 0;
 }
 
+simulated function string DescriptionText()
+{
+	local string Limit;
+
+	Limit = "All";
+	if(RPRI != None && RPRI.WeaponGrantLimitInfo > 0)
+		Limit = string(RPRI.WeaponGrantLimitInfo);
+
+	return ReplaceLimitToken(Super.DescriptionText(), Limit);
+}
+
+simulated function string ReplaceLimitToken(string Text, string Value)
+{
+	local string Token;
+	local int p;
+
+	Token = "[WeaponGrantLimit]";
+	p = InStr(Text, Token);
+	while(p >= 0)
+	{
+		Text = Left(Text, p) $ Value $ Mid(Text, p + Len(Token));
+		p = InStr(Text, Token);
+	}
+	return Text;
+}
+
 defaultproperties
 {
 	AbilityName="Denial"
-	LevelDescription(0)="Your weapons and ammo are saved when you die and you respawn with them. Super weapons and the Ball Launcher are not saved. Dying in a vehicle saves the driver's weapons."
+	LevelDescription(0)="[WeaponGrantLimit] of your weapons and their ammo are saved when you die and you respawn with them, prioritising the ones you got the most kills with this life. Your starting Assault Rifle and Shield Gun don't count toward the limit. Super weapons and the Ball Launcher are not saved. Dying in a vehicle saves the driver's weapons."
 	MaxLevel=1
 	bUseLevelCost=true
 	LevelCost(0)=20

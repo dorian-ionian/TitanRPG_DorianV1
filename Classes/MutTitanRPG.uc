@@ -44,6 +44,7 @@ var config bool bAverageAllPlayerLevels; //if True, bAutoAdjustInvasionLevel use
 var config bool bShowMonsterLevel; //shows a floating label above Invasion monsters with their name and RPG level
 var config bool bFakeBotLevels; //if True, half of the bots are temporary (not saved, level follows their team's humans); if False, all bots are normal
 var config int WeaponGrantFrequency; //queued weapons granted per second on respawn (0 = all at once)
+var config int WeaponGrantLimit; //max weapon configability/Denial grants per spawn, excluding the default AR and Shield Gun (0 = unlimited)
 var config int ArtifactGrantFrequency; //queued artifacts granted per second on respawn (0 = all at once)
 
 //OLTeamGames support
@@ -1812,6 +1813,7 @@ defaultproperties
 	bShowMonsterLevel=False
 	bFakeBotLevels=True
 	WeaponGrantFrequency=1
+	WeaponGrantLimit=10
 	ArtifactGrantFrequency=1
 	SaveDuringGameInterval=0
 	StartingLevel=1
