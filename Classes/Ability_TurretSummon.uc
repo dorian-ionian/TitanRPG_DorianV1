@@ -67,6 +67,7 @@ function GrantArtifact(Pawn Other) {
 	if(Artifact != None)
 	{
 		Artifact.bAlwaysRelevant = true;
+		Artifact.NetPriority = 10.0;
 		Artifact.TurretTypes.Length = 0;
 		for(i = 0; i < TurretTypes.Length; i++)
 		{
