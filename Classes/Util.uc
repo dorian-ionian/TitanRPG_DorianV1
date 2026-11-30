@@ -143,7 +143,6 @@ static function Inventory GiveInventory(Pawn P, class<Inventory> InventoryClass,
 		Inv = P.Spawn(InventoryClass, P);
 		if( Inv != None )
 		{
-			Inv.NetPriority = 14.0;
 			Inv.GiveTo(P);
 			if ( Inv != None )
 				Inv.PickupFunction(P);

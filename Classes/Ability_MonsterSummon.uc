@@ -73,7 +73,6 @@ function GrantArtifact(Pawn Other)
 	Artifact = Other.Spawn(class'Artifact_SummonMonster');
 	if(Artifact != None)
 	{
-		Artifact.NetPriority = 14.0;
 		Artifact.bCanBeTossed = false;
 		FillArtifact(Artifact, class'RPGPlayerReplicationInfo'.static.GetFor(Other.Controller));
 		Artifact.GiveTo(Other);

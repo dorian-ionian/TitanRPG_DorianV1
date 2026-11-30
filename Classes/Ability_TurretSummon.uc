@@ -66,7 +66,6 @@ function GrantArtifact(Pawn Other) {
 	Artifact = Other.Spawn(class'Artifact_SummonTurret');
 	if(Artifact != None)
 	{
-		Artifact.NetPriority = 14.0;
 		Artifact.TurretTypes.Length = 0;
 		for(i = 0; i < TurretTypes.Length; i++)
 		{
