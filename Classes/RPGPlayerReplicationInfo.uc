@@ -2099,6 +2099,39 @@ function MergeWeaponKillEntries()
 	}
 }
 
+//Drops weapon and monster kill entries whose class no longer loads on this server
+function PruneStaleProficiency()
+{
+	local int i;
+	local bool bChanged;
+
+	if(DataObject == None)
+		return;
+
+	for(i = DataObject.WP.Length - 1; i >= 0; i--)
+	{
+		if(class<Weapon>(DynamicLoadObject(DataObject.WP[i], class'Class', true)) == None)
+		{
+			DataObject.WP.Remove(i, 1);
+			DataObject.WK.Remove(i, 1);
+			bChanged = true;
+		}
+	}
+
+	for(i = DataObject.MP.Length - 1; i >= 0; i--)
+	{
+		if(class<Monster>(DynamicLoadObject(DataObject.MP[i], class'Class', true)) == None)
+		{
+			DataObject.MP.Remove(i, 1);
+			DataObject.MK.Remove(i, 1);
+			bChanged = true;
+		}
+	}
+
+	if(bChanged)
+		SaveData();
+}
+
 //Records a monster class the first time a friendly monster pickup spawns it
 function NoteMonsterSpawn(class<Monster> MonsterClass)
 {
@@ -2338,6 +2371,8 @@ function BuildProficiencyEntries(bool bDirect)
 
 	if(DataObject == None)
 		return;
+
+	PruneStaleProficiency();
 
 	for(i = 0; i < DataObject.WP.Length; i++)
 	{
