@@ -1810,7 +1810,7 @@ defaultproperties
 	bAverageAllPlayerLevels=False
 	bShowMonsterLevel=False
 	bFakeBotLevels=True
-	RegrantFrequency=4
+	RegrantFrequency=1
 	SaveDuringGameInterval=0
 	StartingLevel=1
 	StartingStatPoints=0

@@ -46,7 +46,6 @@ var array<FavoriteWeapon> FavoriteWeapons;
 
 //Weapon and Artifact Restoration
 var class<Powerups> LastSelectedPowerupType;
-var FavoriteWeapon LastSelectedWeapon;
 var int SummonPage; //server: last monster summon selection page, saved in RPGData
 
 var Weapon SwitchToWeapon; //client
@@ -67,7 +66,6 @@ struct GrantWeapon
     var bool bForce;
 };
 var array<GrantWeapon> GrantQueue, GrantFavQueue;
-var bool bRestoreLastWeapon; //restore LastSelectedWeapon once the grant queue has drained
 
 //parallel daredevil points counter
 var int DaredevilPoints;
@@ -1010,9 +1008,6 @@ simulated event Tick(float dt)
                 
 				LastPawnWeapon = W;
                 UpdateMasteryTier();
-                if(LastPawnWeapon != None) {
-                    LastSelectedWeapon.WeaponClass = LastPawnWeapon.class;
-                }
 			}
 		}
 		else if(Controller.Pawn == None)
@@ -1035,7 +1030,7 @@ function Timer()
 	//Clean monsters
 	PruneDeadMonsters();
 
-	if(bRestoreLastWeapon || GrantFavQueue.Length > 0 || GrantQueue.Length > 0)
+	if(GrantFavQueue.Length > 0 || GrantQueue.Length > 0)
 		ProcessGrantQueue(); //drain paced weapon grants
 	
 	//Clean turrets
@@ -1354,7 +1349,6 @@ function ModifyPlayer(Pawn Other)
 	if(bDebugGrantLog)
 		Log("GrantLog ModifyPlayer" @ PRI.PlayerName @ "queued" @ GrantFavQueue.Length + GrantQueue.Length, 'TitanRPG');
 
-	bRestoreLastWeapon = true;
 	ProcessGrantQueue(); //give weapons (paced, the Timer drains the rest)
 
 	if(bDebugGrantLog)
@@ -1854,8 +1848,6 @@ function LoadData(RPGData Data)
 
 	if(DataObject.LSP != "")
 		LastSelectedPowerupType = class<Powerups>(DynamicLoadObject(DataObject.LSP, class'Class', true));
-	if(DataObject.LSW != "")
-		LastSelectedWeapon.WeaponClass = class<Weapon>(DynamicLoadObject(DataObject.LSW, class'Class', true));
 	SummonPage = DataObject.SMP;
 	
 	Abilities.Remove(0, Abilities.Length);
@@ -1934,9 +1926,6 @@ function SaveData()
 	DataObject.LSP = "";
 	if(LastSelectedPowerupType != None)
 		DataObject.LSP = string(LastSelectedPowerupType);
-	DataObject.LSW = "";
-	if(LastSelectedWeapon.WeaponClass != None)
-		DataObject.LSW = string(LastSelectedWeapon.WeaponClass);
 	DataObject.SMP = SummonPage;
 
 	DataObject.AB.Remove(0, DataObject.AB.Length);
@@ -2716,12 +2705,6 @@ function ProcessGrantQueue()
 			Budget--;
 		}
 	}
-
-	if(bRestoreLastWeapon && Controller.Pawn != None && GrantFavQueue.Length == 0 && GrantQueue.Length == 0)
-	{
-		bRestoreLastWeapon = false;
-		RestoreLastSelectedWeapon();
-	}
 }
 
 function int GetRegrantFrequency()
@@ -2729,23 +2712,6 @@ function int GetRegrantFrequency()
 	if(RPGMut == None)
 		return 0;
 	return RPGMut.RegrantFrequency;
-}
-
-function RestoreLastSelectedWeapon()
-{
-	local Inventory Inv;
-
-	if(LastSelectedWeapon.WeaponClass == None)
-		return;
-
-	for(Inv = Controller.Pawn.Inventory; Inv != None; Inv = Inv.Inventory)
-	{
-		if(Inv.class == LastSelectedWeapon.WeaponClass)
-		{
-			ClientSwitchToWeapon(Weapon(Inv));
-			break;
-		}
-	}
 }
 
 //Add to weapon grant queue
