@@ -2718,40 +2718,44 @@ function GrantQueuedWeapon(GrantWeapon GW) {
 
 function ProcessGrantQueue()
 {
-	local int Budget;
+	local int WBudget, ABudget;
 	local Pawn P;
 
 	if(Controller.Pawn != None)
 	{
-		//grant at most RegrantFrequency items per call, favorites first, then artifacts
-		Budget = GetRegrantFrequency();
-		if(Budget <= 0)
-			Budget = GrantFavQueue.Length + GrantQueue.Length + GrantInvQueue.Length;
+		//weapons and artifacts each get their own per-call budget, favorites first
+		WBudget = GetWeaponRegrantFrequency();
+		if(WBudget <= 0)
+			WBudget = GrantFavQueue.Length + GrantQueue.Length;
 
-		while(Budget > 0 && GrantFavQueue.Length > 0)
+		while(WBudget > 0 && GrantFavQueue.Length > 0)
 		{
 			GrantQueuedWeapon(GrantFavQueue[0]);
 			GrantFavQueue.Remove(0, 1);
-			Budget--;
+			WBudget--;
 		}
 
-		while(Budget > 0 && GrantQueue.Length > 0)
+		while(WBudget > 0 && GrantQueue.Length > 0)
 		{
 			GrantQueuedWeapon(GrantQueue[0]);
 			GrantQueue.Remove(0, 1);
-			Budget--;
+			WBudget--;
 		}
+
+		ABudget = GetArtifactRegrantFrequency();
+		if(ABudget <= 0)
+			ABudget = GrantInvQueue.Length;
 
 		//artifacts go to the driver when the controller is in a vehicle, like ModifyPawn does
 		P = Controller.Pawn;
 		if(Vehicle(P) != None)
 			P = Vehicle(P).Driver;
 
-		while(Budget > 0 && GrantInvQueue.Length > 0 && P != None)
+		while(ABudget > 0 && GrantInvQueue.Length > 0 && P != None)
 		{
 			class'Util'.static.GiveInventory(P, GrantInvQueue[0]);
 			GrantInvQueue.Remove(0, 1);
-			Budget--;
+			ABudget--;
 		}
 	}
 }
@@ -2771,11 +2775,18 @@ function QueueInventory(class<Inventory> InventoryClass)
 	GrantInvQueue[GrantInvQueue.Length] = InventoryClass;
 }
 
-function int GetRegrantFrequency()
+function int GetWeaponRegrantFrequency()
 {
 	if(RPGMut == None)
 		return 0;
-	return RPGMut.RegrantFrequency;
+	return RPGMut.WeaponRegrantFrequency;
+}
+
+function int GetArtifactRegrantFrequency()
+{
+	if(RPGMut == None)
+		return 0;
+	return RPGMut.ArtifactRegrantFrequency;
 }
 
 //Add to weapon grant queue
