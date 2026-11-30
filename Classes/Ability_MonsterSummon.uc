@@ -73,6 +73,7 @@ function GrantArtifact(Pawn Other)
 	Artifact = Other.Spawn(class'Artifact_SummonMonster');
 	if(Artifact != None)
 	{
+		Artifact.bAlwaysRelevant = true;
 		Artifact.bCanBeTossed = false;
 		FillArtifact(Artifact, class'RPGPlayerReplicationInfo'.static.GetFor(Other.Controller));
 		Artifact.GiveTo(Other);

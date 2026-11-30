@@ -143,6 +143,7 @@ static function Inventory GiveInventory(Pawn P, class<Inventory> InventoryClass,
 		Inv = P.Spawn(InventoryClass, P);
 		if( Inv != None )
 		{
+			Inv.bAlwaysRelevant = true;
 			Inv.GiveTo(P);
 			if ( Inv != None )
 				Inv.PickupFunction(P);
