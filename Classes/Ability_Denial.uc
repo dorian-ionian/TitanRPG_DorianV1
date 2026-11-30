@@ -146,7 +146,7 @@ simulated function string ReplaceLimitToken(string Text, string Value)
 defaultproperties
 {
 	AbilityName="Denial"
-	LevelDescription(0)="[WeaponGrantLimit] of your weapons and their ammo are saved when you die and you respawn with them, prioritising the ones you got the most kills with this life. Your starting Assault Rifle and Shield Gun don't count toward the limit. Super weapons and the Ball Launcher are not saved. Dying in a vehicle saves the driver's weapons."
+	LevelDescription(0)="Up to [WeaponGrantLimit] of your weapons and their ammo are saved when you die and you respawn with them, prioritising the ones you got the most kills with this life. Your starting Assault Rifle and Shield Gun don't count toward the limit. Super weapons and the Ball Launcher are not saved. Dying in a vehicle saves the driver's weapons."
 	MaxLevel=1
 	bUseLevelCost=true
 	LevelCost(0)=20
