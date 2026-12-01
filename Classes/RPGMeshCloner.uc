@@ -204,6 +204,7 @@ function ServerPlaceClone(vector Loc, rotator Rot, float Scl)
 		return;
 
 	C.Configure(ClonedMesh, FClamp(Scl, MinScale, MaxScale));
+	C.StartMonsterScan();
 }
 
 function int CountClones()
