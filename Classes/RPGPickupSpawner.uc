@@ -9,6 +9,9 @@ var config int MaxAdrenalinePickups;
 var array<AdrenalinePickup> CurrentAdrenPickups;
 
 var config int MaxPickups;
+var config bool bPathnodePercentageSpawning; //if true, the pickup cap is PathnodePercentage of the eligible path nodes and MaxPickups is ignored
+var config int PathnodePercentage;
+var int PickupCap;
 
 struct PickupChance {
     var class<Pickup> PickupClass;
@@ -71,7 +74,7 @@ event PostBeginPlay() {
         Log("Found " $ x $ " adrenaline pickups on the map, set MaxAdrenalinePickups to " $ MaxAdrenalinePickups, 'TitanRPG');
     }
 
-    bPickups = (SpawnDelay > 0 && MaxPickups > 0 && AvailablePickups.Length > 0);
+    bPickups = (SpawnDelay > 0 && (bPathnodePercentageSpawning || MaxPickups > 0) && AvailablePickups.Length > 0);
     bAdrenaline = (SpawnDelay > 0 && AdreanlineSpawnAmount > 0);
 
     if(bPickups || bAdrenaline) {
@@ -88,6 +91,12 @@ event PostBeginPlay() {
         }
 
         if(bPickups) {
+            if(bPathnodePercentageSpawning) {
+                PickupCap = Max(1, PathNodes.Length * PathnodePercentage / 100);
+            } else {
+                PickupCap = MaxPickups;
+            }
+
             for(x = 0; x < AvailablePickups.length; x++) {
                 TotalPickupChance += AvailablePickups[x].Chance;
             }
@@ -125,7 +134,7 @@ function Timer() {
             }
         }
 
-        if(CurrentPickups.length < MaxPickups) {
+        if(CurrentPickups.length < PickupCap) {
             SpawnRandomPickup();
         }
     }
@@ -220,6 +229,8 @@ function SpawnRandomPickup() {
 defaultproperties {
     SpawnDelay=15
     MaxPickups=25
+    bPathnodePercentageSpawning=True
+    PathnodePercentage=50
     AdreanlineSpawnAmount=5
     MaxAdrenalinePickups=25
     
