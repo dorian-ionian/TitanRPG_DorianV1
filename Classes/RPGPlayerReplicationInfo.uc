@@ -17,6 +17,7 @@ var config bool bDebugGrantLog;
 
 //Temporary bot: its level follows the human team average and is never saved
 var bool bTempBot;
+var bool bSpawnModify; //true only while ModifyPlayer applies abilities to a freshly spawned pawn
 
 //PDP protection
 var array<class<Weapon> > ThrownWeapons;
@@ -1349,11 +1350,13 @@ function ModifyPlayer(Pawn Other)
 	}
 
 	//Call abilities
+	bSpawnModify = true;
 	for(i = 0; i < Abilities.Length; i++)
 	{
 		if(Abilities[i].bAllowed)
 			Abilities[i].ModifyPawn(Other);
 	}
+	bSpawnModify = false;
 
 	ApplyWeaponGrantLimit(); //after all abilities have queued their weapons
 	

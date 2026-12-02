@@ -6,7 +6,7 @@ function ModifyPawn(Pawn Other)
 {
 	Super.ModifyPawn(Other);
 	
-	if(!bSuicided)
+	if(!bSuicided && RPRI.bSpawnModify)
 		Other.Health = Other.default.Health + AbilityLevel * int(BonusPerLevel);
 }
 

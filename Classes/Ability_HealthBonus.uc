@@ -8,7 +8,9 @@ function ModifyPawn(Pawn Other)
 	
 	HealthBonus = AbilityLevel * int(BonusPerLevel);
 
-	Other.Health = Other.default.Health + HealthBonus;
+	//current health only changes at spawn, so buying mid-life doesn't move it
+	if(RPRI.bSpawnModify)
+		Other.Health = Other.default.Health + HealthBonus;
 	Other.HealthMax = Other.default.HealthMax + HealthBonus;
 	Other.SuperHealthMax = Other.HealthMax + (Other.default.SuperHealthMax - Other.default.HealthMax);
 }
