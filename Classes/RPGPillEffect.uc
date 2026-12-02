@@ -73,9 +73,12 @@ event Timer()
 				xPawn(P).AddShieldStrength(int(YellowShieldPerSecond));
 			break;
 		case 3:
-			P.Health += int(GreenHealthPerSecond);
-			if (P.Health > P.HealthMax)
-				P.Health = P.HealthMax;
+			if (P.Health < P.HealthMax)
+			{
+				P.Health += int(GreenHealthPerSecond);
+				if (P.Health > P.HealthMax)
+					P.Health = P.HealthMax;
+			}
 			break;
 		case 5:
 			Ctrl.AwardAdrenaline(IndigoAdrenalinePerSecond);
