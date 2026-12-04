@@ -173,12 +173,14 @@ state Activated
 	{
 		Super.BeginState();
 		CostPerSec = default.CostPerSec;
-		SetTimer(1.0, true);
+		CostScale = class'Ability_LightningRodEfficiency'.static.GetCostScale(Instigator.Controller);
+		SetTimer(1.0 / class'Ability_LightningRodEnhancer'.static.GetRateScale(Instigator.Controller), true);
 	}
 
 	function EndState()
 	{
 		CostPerSec = default.CostPerSec;
+		CostScale = default.CostScale;
 		SetTimer(0, false);
 		Super.EndState();
 	}

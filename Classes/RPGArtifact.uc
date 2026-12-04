@@ -14,6 +14,7 @@ var config bool bChargeUp; //initial "cooldown"
 var config bool bResetCooldownOnRespawn;
 
 var float CurrentCostPerSec;
+var float CostScale; //multiplies the adrenaline drain while active; set per owner by subclasses (1.0 = normal)
 var config float FlagMultiplier; //scale the cost per sec when holding the flag
 
 var config bool bAllowInVehicle;
@@ -582,7 +583,7 @@ state Activated
 		{
 			if(CostPerSec > 0)
 			{
-				CurrentCostPerSec += float(CostPerSec);
+				CurrentCostPerSec += float(CostPerSec) * CostScale;
 				
 				if(Instigator.PlayerReplicationInfo.HasFlag != None)
 					CurrentCostPerSec *= FlagMultiplier;
@@ -743,6 +744,7 @@ defaultproperties
 	bReplicateInstigator=True
 	MessageClass=Class'UnrealGame.StringMessagePlus'
 	CostPerSec=0
+	CostScale=1.0
 	Cooldown=0
 	SelectedOption=-1
 	bChargeUp=False

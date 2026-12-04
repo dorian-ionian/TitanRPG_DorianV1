@@ -1054,10 +1054,10 @@ function int ProcessNetDamage(int OriginalDamage, int Damage, pawn injured, pawn
 			HitGun = GetHitWeaponClass(instigatedBy, W, DamageType);
 
 		//Remember the weapon that dealt this hit, so the killing blow credits it instead of whatever is held at death
-		//Turret hits record no weapon: a turret kill earns no weapon proficiency, and clears any earlier hit by the owner's gun
-		if(Damage > 0 && !ClassIsChildOf(DamageType, class'RPGDamageType'))
+		//Turret and lightning rod hits record no weapon: their kills earn no weapon proficiency, and clear any earlier hit by the owner's gun
+		if(Damage > 0 && (!ClassIsChildOf(DamageType, class'RPGDamageType') || ClassIsChildOf(DamageType, class'DamTypeLightningRod')))
 		{
-			if(IsTurretDamage(DamageType))
+			if(IsTurretDamage(DamageType) || ClassIsChildOf(DamageType, class'DamTypeLightningRod'))
 				RecordLastHit(injured, instigatorController, None);
 			else if(HitGun != None)
 				RecordLastHit(injured, instigatorController, HitGun);
