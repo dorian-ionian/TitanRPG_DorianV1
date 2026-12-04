@@ -88,6 +88,11 @@ var int SelectionPage; //0-based page of SelectionArtifact's options, 9 per page
 
 const SelectionPageSize = 9;
 
+//Weapon loadout menu, opened by the RPRI on spawn when the player owns several weapon packs
+var bool bLoadoutOpen;
+var array<string> LoadoutNames;
+var int LoadoutPage;
+
 //Status icon
 var Material StatusIconBorderMaterial;
 var Rect StatusIconBorderMaterialRect;
@@ -176,6 +181,32 @@ function bool KeyEvent(EInputKey Key, EInputAction Action, float Delta)
 
 	if(Action != IST_Press)
 		return false;
+
+	if(bLoadoutOpen && RPRI != None && ViewportOwner.Actor.Pawn != None)
+	{
+		if(Key == IK_Escape)
+		{
+			RPRI.ServerCloseLoadout();
+			CloseLoadout();
+			return true;
+		}
+		else if(Key == IK_0)
+		{
+			if(GetLoadoutPageCount() > 1)
+				LoadoutPage = (LoadoutPage + 1) % GetLoadoutPageCount();
+			return true;
+		}
+		else if(Key >= IK_1 && Key <= IK_9)
+		{
+			n = LoadoutPage * SelectionPageSize + (Key - IK_1);
+			if(n < LoadoutNames.Length)
+			{
+				RPRI.ServerSelectLoadout(n);
+				CloseLoadout();
+			}
+			return true;
+		}
+	}
 	
 	if(SelectionArtifact != None)
 	{
@@ -350,6 +381,31 @@ function CloseSelection()
 {
 	SelectionArtifact = None;
 	SelectionPage = 0;
+}
+
+function BeginLoadout()
+{
+	LoadoutNames.Length = 0;
+	LoadoutPage = 0;
+	bLoadoutOpen = true;
+}
+
+function AddLoadoutOption(string OptionName)
+{
+	LoadoutNames.Length = LoadoutNames.Length + 1;
+	LoadoutNames[LoadoutNames.Length - 1] = OptionName;
+}
+
+function CloseLoadout()
+{
+	bLoadoutOpen = false;
+	LoadoutNames.Length = 0;
+	LoadoutPage = 0;
+}
+
+function int GetLoadoutPageCount()
+{
+	return Max(1, (LoadoutNames.Length + SelectionPageSize - 1) / SelectionPageSize);
 }
 
 function int GetSelectionPageCount()
@@ -705,6 +761,68 @@ function DrawDamageNumbers(Canvas Canvas)
 	Canvas.Style = OldStyle;
 	Canvas.FontScaleX = OldFontScaleX;
 	Canvas.FontScaleY = OldFontScaleY;
+}
+
+//Weapon loadout menu: numbered pack names in the same box style as the artifact selection
+function DrawLoadoutMenu(Canvas Canvas)
+{
+	local int Pages, Start, n, i, Rows;
+	local float XL, YL, SizeX, Size, X, Y;
+	local string Text;
+	local HudCDeathmatch HUD;
+
+	HUD = HudCDeathmatch(ViewportOwner.Actor.myHUD);
+	if(HUD == None)
+		return;
+
+	Pages = GetLoadoutPageCount();
+	LoadoutPage = Min(LoadoutPage, Pages - 1);
+	Start = LoadoutPage * SelectionPageSize;
+	n = Min(SelectionPageSize, LoadoutNames.Length - Start);
+	Rows = n + 2;
+	if(Pages > 1)
+		Rows++;
+
+	Canvas.Font = HUD.GetMediumFontFor(Canvas);
+	Canvas.FontScaleX = 0.5f;
+	Canvas.FontScaleY = 0.5f;
+	Canvas.DrawColor = WhiteColor;
+
+	Text = "Pick a weapon loadout:";
+	Canvas.TextSize(Text, XL, YL);
+
+	SizeX = FMax(300, XL + YL);
+	Size = YL * float(Rows) + 3;
+	X = (Canvas.ClipX - SizeX) * 0.5f;
+	Y = (Canvas.ClipY - Size) * 0.5f;
+
+	Canvas.SetPos(X, Y);
+	Canvas.DrawTileStretched(Texture'InterfaceContent.Menu.BorderBoxD', SizeX, Size);
+
+	X += YL * 0.5f;
+	Y += YL * 0.5f;
+
+	Canvas.SetPos(X - 2, Y - 3);
+	Canvas.DrawTileStretched(Texture'InterfaceContent.Menu.SquareBoxA', SizeX - YL, YL + 4);
+
+	Canvas.SetPos(X, Y);
+	Canvas.DrawTextClipped(Text);
+	Y += YL + 3;
+
+	for(i = 0; i < n; i++)
+	{
+		Canvas.DrawColor = WhiteColor;
+		Canvas.SetPos(X, Y);
+		Canvas.DrawTextClipped(string(i + 1) @ "-" @ LoadoutNames[Start + i]);
+		Y += YL;
+	}
+
+	if(Pages > 1)
+	{
+		Canvas.DrawColor = WhiteColor;
+		Canvas.SetPos(X, Y);
+		Canvas.DrawTextClipped("0 - Next page (" $ (LoadoutPage + 1) $ "/" $ Pages $ ")");
+	}
 }
 
 function PostRender(Canvas Canvas)
@@ -1097,6 +1215,10 @@ function PostRender(Canvas Canvas)
 			WM.PostRender(Canvas);
 	}
 	
+	//Draw Artifact Selection
+	if(bLoadoutOpen && ViewportOwner.Actor.Pawn != None)
+		DrawLoadoutMenu(Canvas);
+
 	//Draw Artifact Selection
 	if(SelectionArtifact != None)
 	{

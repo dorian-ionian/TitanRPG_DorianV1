@@ -91,6 +91,10 @@ var array<Vehicle> Turrets;
 var array<Monster> Monsters;
 //Classes this player summoned most recently, newest last. Server only, lives as long as this RPRI (one match).
 var array<class<Monster> > RecentSummons;
+//Weapon loadout packs (AbilityCategory_Weapons) offered on this spawn, server only. Session only.
+var array<RPGAbility> LoadoutPacks;
+var bool bLoadoutPending; //menu open for this spawn
+var RPGAbility LastLoadoutPack; //last pack chosen, granted when the menu is dismissed
 var array<ONSMineProjectile> Mines;
 var array<RPGTotem> Totems;
 
@@ -220,6 +224,7 @@ replication
 		ClientSwitchToWeapon, //moved from TitanPlayerController for better compatibility
 		ClientCreateStatusIcon, ClientRemoveStatusIcon,
 		ClientShowSelection, ClientCloseSelection, //artifact selection menu
+		ClientBeginLoadout, ClientAddLoadoutOption, ClientCloseLoadout, //weapon loadout menu
         ClientSyncProjectile;
 	reliable if(Role < ROLE_Authority)
 		ServerBuyAbility, ServerNoteActivity,
@@ -227,7 +232,8 @@ replication
 		ServerClearArtifactOrder, ServerAddArtifactOrderEntry, ServerSortArtifacts,
 		ServerGetArtifact, ServerActivateArtifact, //moved from TitanPlayerController for better compatibility
 		ServerDestroyTurrets, ServerKillMonsters, ServerDestroyTotems,
-		ServerFavoriteWeapon, ServerCancelCombo, ServerRequestMonsterNames, ServerRequestProficiency;
+		ServerFavoriteWeapon, ServerCancelCombo, ServerRequestMonsterNames, ServerRequestProficiency,
+		ServerSelectLoadout, ServerCloseLoadout;
 }
 
 //Client: set once the local player's names have been requested from the server
@@ -1358,6 +1364,7 @@ function ModifyPlayer(Pawn Other)
 	}
 	bSpawnModify = false;
 
+	SetupLoadout(); //single pack is granted here, several open the menu
 	ApplyWeaponGrantLimit(); //after all abilities have queued their weapons
 	
 	if(bDebugGrantLog)
@@ -2449,6 +2456,116 @@ simulated function ClientCloseSelection()
 {
 	if(Interaction != None)
 		Interaction.CloseSelection();
+}
+
+//Weapon loadout: the owned packs are offered on spawn. Denial's saved weapons take precedence, as they did before packs were a menu.
+function SetupLoadout()
+{
+	local int i, Q;
+	local GrantWeapon GW;
+	local RPGAbility P;
+
+	if(bLoadoutPending)
+	{
+		bLoadoutPending = false;
+		ClientCloseLoadout();
+	}
+	LoadoutPacks.Length = 0;
+
+	for(Q = 0; Q < 2; Q++)
+	{
+		for(i = 0; i < GrantQueueCount(Q); i++)
+		{
+			GW = GrantQueueAt(Q, i);
+			if(GW.bSaved)
+				return;
+		}
+	}
+
+	for(i = 0; i < Abilities.Length; i++)
+	{
+		P = Abilities[i];
+		if(P.bAllowed && P.AbilityLevel > 0 && P.IsLoadoutPack())
+		{
+			LoadoutPacks.Length = LoadoutPacks.Length + 1;
+			LoadoutPacks[LoadoutPacks.Length - 1] = P;
+		}
+	}
+
+	if(LoadoutPacks.Length == 0)
+		return;
+
+	//bots never see the menu, so they get their last pack
+	if(LoadoutPacks.Length == 1 || PlayerController(Controller) == None)
+	{
+		FinishLoadout(DefaultLoadoutPack());
+		return;
+	}
+
+	bLoadoutPending = true;
+	ClientBeginLoadout();
+	for(i = 0; i < LoadoutPacks.Length; i++)
+		ClientAddLoadoutOption(LoadoutPacks[i].GetName());
+}
+
+//The last pack chosen if it is still offered, otherwise the first offered pack
+function RPGAbility DefaultLoadoutPack()
+{
+	local int i;
+
+	for(i = 0; i < LoadoutPacks.Length; i++)
+	{
+		if(LoadoutPacks[i] == LastLoadoutPack)
+			return LastLoadoutPack;
+	}
+	return LoadoutPacks[0];
+}
+
+function FinishLoadout(RPGAbility P)
+{
+	LastLoadoutPack = P;
+	if(Controller.Pawn == None)
+		return;
+
+	P.GrantLoadoutWeapons();
+	ApplyWeaponGrantLimit();
+	ProcessGrantQueue();
+}
+
+function ServerSelectLoadout(int Index)
+{
+	if(!bLoadoutPending || Index < 0 || Index >= LoadoutPacks.Length)
+		return;
+
+	bLoadoutPending = false;
+	FinishLoadout(LoadoutPacks[Index]);
+}
+
+function ServerCloseLoadout()
+{
+	if(!bLoadoutPending)
+		return;
+
+	bLoadoutPending = false;
+	FinishLoadout(DefaultLoadoutPack());
+}
+
+simulated function ClientBeginLoadout()
+{
+	if(Interaction != None)
+		Interaction.BeginLoadout();
+}
+
+simulated function ClientAddLoadoutOption(string OptionName)
+{
+	if(Interaction != None)
+		Interaction.AddLoadoutOption(OptionName);
+}
+
+simulated function ClientCloseLoadout()
+{
+	if(Interaction != None)
+		Interaction.CloseLoadout();
 }
 
 function AddFavorite(class<Weapon> WeaponClass, class<RPGWeaponModifier> ModifierClass)

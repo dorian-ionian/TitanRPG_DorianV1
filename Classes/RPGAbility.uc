@@ -462,6 +462,14 @@ function ModifyRPRI()
 {
 }
 
+/* True for weapon loadout packs (config abilities in AbilityCategory_Weapons).
+ * Their weapons are granted only when the player picks the pack, see GrantLoadoutWeapons().
+ */
+function bool IsLoadoutPack()
+{
+	return false;
+}
+
 function ModifyPawn(Pawn Other)
 {
 	local int x;
@@ -475,11 +483,24 @@ function ModifyPawn(Pawn Other)
 	{
 		if(AbilityLevel >= GrantItem[x].Level) {
             if(ClassIsChildOf(GrantItem[x].InventoryClass, class'Weapon')) {
-                RPRI.QueueWeapon(class<Weapon>(GrantItem[x].InventoryClass), None, 0, 0, 0);
+                if(!IsLoadoutPack())
+                    RPRI.QueueWeapon(class<Weapon>(GrantItem[x].InventoryClass), None, 0, 0, 0);
             } else {
                 RPRI.QueueInventory(GrantItem[x].InventoryClass);
             }
         }
+	}
+}
+
+//Queues this loadout pack's weapons for the current pawn
+function GrantLoadoutWeapons()
+{
+	local int x;
+
+	for(x = 0; x < GrantItem.Length; x++)
+	{
+		if(AbilityLevel >= GrantItem[x].Level && ClassIsChildOf(GrantItem[x].InventoryClass, class'Weapon'))
+			RPRI.QueueWeapon(class<Weapon>(GrantItem[x].InventoryClass), None, 0, 0, 0);
 	}
 }
 

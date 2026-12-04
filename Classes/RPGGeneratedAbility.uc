@@ -31,5 +31,10 @@ simulated function ClientReceiveLevelDescription(int i, string Desc) {
     LevelDescription[i] = Desc;
 }
 
+function bool IsLoadoutPack()
+{
+    return Category != None && ClassIsChildOf(Category, class'AbilityCategory_Weapons');
+}
+
 defaultproperties {
 }
