@@ -1185,6 +1185,15 @@ function bool OverridePickupQuery(Pawn Other, Pickup item, out byte bAllowPickup
     
     RPRI = class'RPGPlayerReplicationInfo'.static.GetFor(Other.Controller);
     
+    if(RPRI != None && RPRI.bDebugAmmoLog && item.IsA('WeaponPickup')) {
+        Log("RPGAmmoDebug pickup:" @ item.InventoryType @ "stored" @ WeaponPickup(item).AmmoAmount[0] @ WeaponPickup(item).AmmoAmount[1]);
+        for(Inv = Other.Inventory; Inv != None; Inv = Inv.Inventory) {
+            W = Weapon(Inv);
+            if(W != None)
+                Log("RPGAmmoDebug owned:" @ W @ W.AmmoAmount(0) @ W.AmmoAmount(1));
+        }
+    }
+
     //Modified weapon pickup
     if(item.IsA('WeaponPickup')) {
         WPM = class'RPGWeaponPickupModifier'.static.GetFor(WeaponPickup(item));
