@@ -66,6 +66,7 @@ struct GrantWeapon
     var bool bForce;
     var bool bSaved; //regranted by Denial; replaces configability grants and ranks by SavedKills
     var int SavedKills;
+    var bool bLoadout; //queued by the weapon loadout, so a swap can drop it before it is granted
 };
 var array<GrantWeapon> GrantQueue, GrantFavQueue;
 
@@ -96,7 +97,7 @@ var array<RPGAbility> LoadoutPacks;
 var bool bLoadoutPending; //menu open for this spawn
 var RPGAbility LastLoadoutPack; //last pack chosen, granted when the menu is dismissed
 var RPGAbility CurrentLoadoutPack; //pack granted this spawn, so a mid-spawn change knows what to swap out
-var array< class<Weapon> > LoadoutWeapons; //weapon classes CurrentLoadoutPack granted, removed when it is swapped out
+var array<Weapon> LoadoutWeapons; //weapons CurrentLoadoutPack spawned itself, removed when it is swapped out
 var array<ONSMineProjectile> Mines;
 var array<RPGTotem> Totems;
 
@@ -2596,76 +2597,54 @@ function ServerCloseLoadout()
 		FinishLoadout(DefaultLoadoutPack());
 }
 
-//Queues a weapon granted by the current pack and remembers it, so a later swap can take it back
+//Queues a weapon granted by the current pack. Weapons it spawns are recorded in GrantQueuedWeapon
 function QueueLoadoutWeapon(class<Weapon> WeaponClass)
 {
-	local int i;
-
-	if(WeaponClass == None)
-		return;
-
-	for(i = 0; i < LoadoutWeapons.Length; i++)
-	{
-		if(LoadoutWeapons[i] == WeaponClass)
-			break;
-	}
-	if(i == LoadoutWeapons.Length)
-	{
-		LoadoutWeapons.Length = i + 1;
-		LoadoutWeapons[i] = WeaponClass;
-	}
-	QueueWeapon(WeaponClass, None, 0, 0, 0);
+	QueueWeapon(WeaponClass, None, 0, 0, 0, false, false, 0, true);
 }
 
-//True if WeaponClass came from the current pack and NewPack does not grant it too
-function bool IsOldLoadoutWeapon(class<Weapon> WeaponClass, RPGAbility NewPack)
+//Overridden form of a weapon class, which is what QueueWeapon and spawned weapons use
+function class<Weapon> OverriddenWeaponClass(class<Weapon> WeaponClass)
 {
-	local int i;
-
-	for(i = 0; i < LoadoutWeapons.Length; i++)
-	{
-		if(NewPack != None && NewPack.GrantsLoadoutWeapon(LoadoutWeapons[i]))
-			continue;
-		if(WeaponClass == LoadoutWeapons[i])
-			return true;
-		//QueueWeapon stores the overridden class, so match that as well
-		if(WeaponClass == class<Weapon>(DynamicLoadObject(RPGMut.GetInventoryClassOverride(string(LoadoutWeapons[i])), class'Class')))
-			return true;
-	}
-	return false;
+	return class<Weapon>(DynamicLoadObject(RPGMut.GetInventoryClassOverride(string(WeaponClass)), class'Class'));
 }
 
-//Removes the current pack's weapons, queued or owned, before NewPack's are granted. Weapons NewPack also grants are kept.
+//Removes the current pack's weapons before NewPack's are granted. Only weapons the pack spawned are removed,
+//so a weapon the player owned from elsewhere is kept. A weapon NewPack also grants is kept, with its ammo.
 function ClearLoadoutWeapons(RPGAbility NewPack)
 {
 	local int i, Q, n;
 	local GrantWeapon GW;
 	local Weapon W;
-	local Inventory Inv;
-	local array<Weapon> Doomed;
-
-	if(LoadoutWeapons.Length == 0)
-		return;
+	local array<Weapon> Doomed, Kept;
 
 	for(Q = 0; Q < 2; Q++)
 	{
 		for(i = GrantQueueCount(Q) - 1; i >= 0; i--)
 		{
 			GW = GrantQueueAt(Q, i);
-			if(!GW.bSaved && IsOldLoadoutWeapon(GW.WeaponClass, NewPack))
+			if(GW.bLoadout && !GW.bSaved)
 				GrantQueueRemove(Q, i);
 		}
 	}
 
+	for(i = 0; i < LoadoutWeapons.Length; i++)
+	{
+		W = LoadoutWeapons[i];
+		if(W == None)
+			continue; //destroyed or dropped already
+		if(NewPack != None && NewPack.GrantsLoadoutWeapon(W.Class))
+			Kept[Kept.Length] = W;
+		else
+			Doomed[Doomed.Length] = W;
+	}
+
+	LoadoutWeapons.Length = 0;
+	for(i = 0; i < Kept.Length; i++)
+		LoadoutWeapons[i] = Kept[i];
+
 	if(Controller.Pawn != None)
 	{
-		for(Inv = Controller.Pawn.Inventory; Inv != None; Inv = Inv.Inventory)
-		{
-			W = Weapon(Inv);
-			if(W != None && IsOldLoadoutWeapon(W.Class, NewPack))
-				Doomed[Doomed.Length] = W;
-		}
-
 		for(n = 0; n < Doomed.Length; n++)
 		{
 			Controller.Pawn.DeleteInventory(Doomed[n]);
@@ -2675,8 +2654,6 @@ function ClearLoadoutWeapons(RPGAbility NewPack)
 		if(Controller.Pawn.Weapon == None)
 			Controller.SwitchToBestWeapon();
 	}
-
-	LoadoutWeapons.Length = 0;
 }
 
 
@@ -2948,6 +2925,9 @@ function GrantQueuedWeapon(GrantWeapon GW) {
     
         //W.GiveTo(Controller.Pawn);
         class'Util'.static.ForceGiveTo(Controller.Pawn, W);
+        //only weapons spawned here are the loadout's; a weapon the player already owned is attached to above and kept on swap
+        if(GW.bLoadout && W != None && W.Owner == Controller.Pawn)
+            LoadoutWeapons[LoadoutWeapons.Length] = W;
         ConvertWeaponAmmo(W, Controller.Pawn);
         W.FillToInitialAmmo();
         
@@ -3222,7 +3202,7 @@ function int GetArtifactGrantFrequency()
 }
 
 //Add to weapon grant queue
-function QueueWeapon(class<Weapon> WeaponClass, class<RPGWeaponModifier> ModifierClass, int Modifier, optional int Ammo1, optional int Ammo2, optional bool bForce, optional bool bSaved, optional int SavedKills)
+function QueueWeapon(class<Weapon> WeaponClass, class<RPGWeaponModifier> ModifierClass, int Modifier, optional int Ammo1, optional int Ammo2, optional bool bForce, optional bool bSaved, optional int SavedKills, optional bool bLoadout)
 {
 	local int i;
 	local GrantWeapon GW;
@@ -3250,6 +3230,7 @@ function QueueWeapon(class<Weapon> WeaponClass, class<RPGWeaponModifier> Modifie
     GW.bForce = bForce;
     GW.bSaved = bSaved;
     GW.SavedKills = SavedKills;
+    GW.bLoadout = bLoadout;
 
     //saved (Denial) weapons are unique per life, so they skip the dedup below
     if(bSaved) {

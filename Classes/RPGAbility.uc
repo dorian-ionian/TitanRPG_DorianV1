@@ -504,14 +504,18 @@ function GrantLoadoutWeapons()
 	}
 }
 
-//True if this pack grants WeaponClass at its current level
+//True if this pack grants WeaponClass at its current level. Compares overridden classes, as spawned weapons use them.
 function bool GrantsLoadoutWeapon(class<Weapon> WeaponClass)
 {
 	local int x;
+	local class<Weapon> Granted;
 
 	for(x = 0; x < GrantItem.Length; x++)
 	{
-		if(AbilityLevel >= GrantItem[x].Level && class<Weapon>(GrantItem[x].InventoryClass) == WeaponClass)
+		if(AbilityLevel < GrantItem[x].Level || !ClassIsChildOf(GrantItem[x].InventoryClass, class'Weapon'))
+			continue;
+		Granted = RPRI.OverriddenWeaponClass(class<Weapon>(GrantItem[x].InventoryClass));
+		if(Granted == WeaponClass)
 			return true;
 	}
 	return false;
