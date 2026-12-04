@@ -7,7 +7,7 @@ function AdjustPlayerDamage(out int Damage, int OriginalDamage, Pawn Injured, Pa
 	if(DamageType == class'DamTypeCounterShove' || DamageType == class'DamTypeRetaliation')
 		return;
 
-	if(Injured == InstigatedBy || Injured.Controller.SameTeamAs(InstigatedBy.Controller))
+	if(InstigatedBy == None || Injured == InstigatedBy || Injured.Controller.SameTeamAs(InstigatedBy.Controller))
 		return;
 
 	RetalDamage = float(AbilityLevel) * BonusPerLevel * float(Damage);

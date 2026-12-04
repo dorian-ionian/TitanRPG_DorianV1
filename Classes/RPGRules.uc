@@ -1461,23 +1461,14 @@ function bool PreventDeath(Pawn Killed, Controller Killer, class<DamageType> dam
 			KilledVehicleDriver != None)
 		{
 			KilledRPRI = class'RPGPlayerReplicationInfo'.static.GetFor(KilledController);
-			if (KilledRPRI == None)
-			{
-				Log("KilledRPRI not found for " $ Killed.GetHumanReadableName(), 'TitanRPG');
-				return true;
-			}
-			
-			EjectorSeat = Ability_VehicleEject(KilledRPRI.GetOwnedAbility(class'Ability_VehicleEject'));
-			if(EjectorSeat != None && EjectorSeat.HasJustEjected())
-			{
-				//get data
-				KillerRPRI = class'RPGPlayerReplicationInfo'.static.GetFor(Killer);
-				if (KillerRPRI == None)
-				{
-					Log("KillerRPRI not found for " $ Killer.GetHumanReadableName(), 'TitanRPG');
-					return true;
-				}
+			EjectorSeat = None;
+			if (KilledRPRI != None)
+				EjectorSeat = Ability_VehicleEject(KilledRPRI.GetOwnedAbility(class'Ability_VehicleEject'));
 
+			//monster killers have no RPRI, so there is no one to reward; the vehicle still dies
+			KillerRPRI = class'RPGPlayerReplicationInfo'.static.GetFor(Killer);
+			if(EjectorSeat != None && EjectorSeat.HasJustEjected() && KillerRPRI != None)
+			{
 				ShareExperience(KillerRPRI,
 					GetKillEXP(KillerRPRI, KilledRPRI, EXPMul_DestroyVehicle));
 

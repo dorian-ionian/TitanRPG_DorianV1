@@ -39,7 +39,7 @@ event Tick(float dt) {
 
     Super.Tick(dt);
     
-    if(!ONSGame.bGameEnded && ONSGame.ResetCountDown == 0 && (Stage == 0 || Stage == 2) && Level.TimeSeconds >= NextScoreCheck) {
+    if(ONSGame != None && !ONSGame.bGameEnded && ONSGame.ResetCountDown == 0 && (Stage == 0 || Stage == 2) && Level.TimeSeconds >= NextScoreCheck) {
         NextScoreCheck = Level.TimeSeconds + 1.0;
         for(i = 0; i < Core.Scorers.Length; i++)    {
             UpdateScore(Core.Scorers[i]);
