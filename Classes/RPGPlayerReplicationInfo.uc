@@ -2486,10 +2486,10 @@ function SetupLoadout()
 	OpenLoadoutMenu();
 }
 
-//Packs the player owns that can be picked as a loadout
+//Packs the player owns that can be picked as a loadout, sorted by AbilityName
 function BuildLoadoutPacks()
 {
-	local int i;
+	local int i, m;
 	local RPGAbility P;
 
 	LoadoutPacks.Length = 0;
@@ -2499,9 +2499,32 @@ function BuildLoadoutPacks()
 		if(P.bAllowed && P.AbilityLevel > 0 && P.IsLoadoutPack())
 		{
 			LoadoutPacks.Length = LoadoutPacks.Length + 1;
-			LoadoutPacks[LoadoutPacks.Length - 1] = P;
+			m = LoadoutPacks.Length - 1;
+			while(m > 0 && LoadoutNameBefore(P.AbilityName, LoadoutPacks[m-1].AbilityName))
+			{
+				LoadoutPacks[m] = LoadoutPacks[m-1];
+				m--;
+			}
+			LoadoutPacks[m] = P;
 		}
 	}
+}
+
+//Case-insensitive ordering of two pack names
+function bool LoadoutNameBefore(string A, string B)
+{
+	local int i, ca, cb;
+
+	A = Caps(A);
+	B = Caps(B);
+	for(i = 0; i < Len(A) && i < Len(B); i++)
+	{
+		ca = Asc(Mid(A, i, 1));
+		cb = Asc(Mid(B, i, 1));
+		if(ca != cb)
+			return ca < cb;
+	}
+	return Len(A) < Len(B);
 }
 
 function bool HasSavedWeapons()
@@ -2529,7 +2552,7 @@ function OpenLoadoutMenu()
 	bLoadoutPending = true;
 	ClientBeginLoadout();
 	for(i = 0; i < LoadoutPacks.Length; i++)
-		ClientAddLoadoutOption(LoadoutPacks[i].GetName());
+		ClientAddLoadoutOption(LoadoutPacks[i].AbilityName);
 }
 
 //Mid-spawn: the player asks to swap weapon packs. Needs two or more packs and no Denial weapons pending
