@@ -500,8 +500,21 @@ function GrantLoadoutWeapons()
 	for(x = 0; x < GrantItem.Length; x++)
 	{
 		if(AbilityLevel >= GrantItem[x].Level && ClassIsChildOf(GrantItem[x].InventoryClass, class'Weapon'))
-			RPRI.QueueWeapon(class<Weapon>(GrantItem[x].InventoryClass), None, 0, 0, 0);
+			RPRI.QueueLoadoutWeapon(class<Weapon>(GrantItem[x].InventoryClass));
 	}
+}
+
+//True if this pack grants WeaponClass at its current level
+function bool GrantsLoadoutWeapon(class<Weapon> WeaponClass)
+{
+	local int x;
+
+	for(x = 0; x < GrantItem.Length; x++)
+	{
+		if(AbilityLevel >= GrantItem[x].Level && class<Weapon>(GrantItem[x].InventoryClass) == WeaponClass)
+			return true;
+	}
+	return false;
 }
 
 /* Modify the owning player's current weapon. Called whenever the player's weapon changes.

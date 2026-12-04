@@ -1408,6 +1408,17 @@ exec function RPGCancelCombo()
 		RPRI.ServerCancelCombo();
 }
 
+exec function RPGChangeLoadout()
+{
+	if(ViewportOwner.Actor.Pawn == None)
+		return;
+
+	if(RPRI == None)
+		RPRI = class'RPGPlayerReplicationInfo'.static.GetFor(ViewportOwner.Actor);
+	if(RPRI != None)
+		RPRI.ServerBeginLoadoutChange();
+}
+
 exec function KillMonsters()
 {
 	if(RPRI != None)

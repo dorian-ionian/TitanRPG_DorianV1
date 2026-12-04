@@ -95,6 +95,8 @@ var array<class<Monster> > RecentSummons;
 var array<RPGAbility> LoadoutPacks;
 var bool bLoadoutPending; //menu open for this spawn
 var RPGAbility LastLoadoutPack; //last pack chosen, granted when the menu is dismissed
+var RPGAbility CurrentLoadoutPack; //pack granted this spawn, so a mid-spawn change knows what to swap out
+var array< class<Weapon> > LoadoutWeapons; //weapon classes CurrentLoadoutPack granted, removed when it is swapped out
 var array<ONSMineProjectile> Mines;
 var array<RPGTotem> Totems;
 
@@ -233,7 +235,7 @@ replication
 		ServerGetArtifact, ServerActivateArtifact, //moved from TitanPlayerController for better compatibility
 		ServerDestroyTurrets, ServerKillMonsters, ServerDestroyTotems,
 		ServerFavoriteWeapon, ServerCancelCombo, ServerRequestMonsterNames, ServerRequestProficiency,
-		ServerSelectLoadout, ServerCloseLoadout;
+		ServerSelectLoadout, ServerCloseLoadout, ServerBeginLoadoutChange;
 }
 
 //Client: set once the local player's names have been requested from the server
@@ -2461,38 +2463,16 @@ simulated function ClientCloseSelection()
 //Weapon loadout: the owned packs are offered on spawn. Denial's saved weapons take precedence, as they did before packs were a menu.
 function SetupLoadout()
 {
-	local int i, Q;
-	local GrantWeapon GW;
-	local RPGAbility P;
-
 	if(bLoadoutPending)
 	{
 		bLoadoutPending = false;
 		ClientCloseLoadout();
 	}
-	LoadoutPacks.Length = 0;
+	LoadoutWeapons.Length = 0;
+	CurrentLoadoutPack = None;
 
-	for(Q = 0; Q < 2; Q++)
-	{
-		for(i = 0; i < GrantQueueCount(Q); i++)
-		{
-			GW = GrantQueueAt(Q, i);
-			if(GW.bSaved)
-				return;
-		}
-	}
-
-	for(i = 0; i < Abilities.Length; i++)
-	{
-		P = Abilities[i];
-		if(P.bAllowed && P.AbilityLevel > 0 && P.IsLoadoutPack())
-		{
-			LoadoutPacks.Length = LoadoutPacks.Length + 1;
-			LoadoutPacks[LoadoutPacks.Length - 1] = P;
-		}
-	}
-
-	if(LoadoutPacks.Length == 0)
+	BuildLoadoutPacks();
+	if(HasSavedWeapons() || LoadoutPacks.Length == 0)
 		return;
 
 	//bots never see the menu, so they get their last pack
@@ -2502,11 +2482,70 @@ function SetupLoadout()
 		return;
 	}
 
+	OpenLoadoutMenu();
+}
+
+//Packs the player owns that can be picked as a loadout
+function BuildLoadoutPacks()
+{
+	local int i;
+	local RPGAbility P;
+
+	LoadoutPacks.Length = 0;
+	for(i = 0; i < Abilities.Length; i++)
+	{
+		P = Abilities[i];
+		if(P.bAllowed && P.AbilityLevel > 0 && P.IsLoadoutPack())
+		{
+			LoadoutPacks.Length = LoadoutPacks.Length + 1;
+			LoadoutPacks[LoadoutPacks.Length - 1] = P;
+		}
+	}
+}
+
+function bool HasSavedWeapons()
+{
+	local int i, Q;
+	local GrantWeapon GW;
+
+	for(Q = 0; Q < 2; Q++)
+	{
+		for(i = 0; i < GrantQueueCount(Q); i++)
+		{
+			GW = GrantQueueAt(Q, i);
+			if(GW.bSaved)
+				return true;
+		}
+	}
+	return false;
+}
+
+//Shows the pack menu on the client. The choice comes back through ServerSelectLoadout
+function OpenLoadoutMenu()
+{
+	local int i;
+
 	bLoadoutPending = true;
 	ClientBeginLoadout();
 	for(i = 0; i < LoadoutPacks.Length; i++)
 		ClientAddLoadoutOption(LoadoutPacks[i].GetName());
 }
+
+//Mid-spawn: the player asks to swap weapon packs. Needs two or more packs and no Denial weapons pending
+function ServerBeginLoadoutChange()
+{
+	if(bLoadoutPending || Controller == None || Controller.Pawn == None || PlayerController(Controller) == None)
+		return;
+	if(HasSavedWeapons())
+		return;
+
+	BuildLoadoutPacks();
+	if(LoadoutPacks.Length < 2)
+		return;
+
+	OpenLoadoutMenu();
+}
+
 
 //The last pack chosen if it is still offered, otherwise the first offered pack
 function RPGAbility DefaultLoadoutPack()
@@ -2524,6 +2563,7 @@ function RPGAbility DefaultLoadoutPack()
 function FinishLoadout(RPGAbility P)
 {
 	LastLoadoutPack = P;
+	CurrentLoadoutPack = P;
 	if(Controller.Pawn == None)
 		return;
 
@@ -2538,17 +2578,107 @@ function ServerSelectLoadout(int Index)
 		return;
 
 	bLoadoutPending = false;
+	if(LoadoutPacks[Index] == CurrentLoadoutPack)
+		return;
+
+	ClearLoadoutWeapons(LoadoutPacks[Index]);
 	FinishLoadout(LoadoutPacks[Index]);
 }
 
+//Escape keeps the current pack during a mid-spawn change. On spawn, it grants the default pack
 function ServerCloseLoadout()
 {
 	if(!bLoadoutPending)
 		return;
 
 	bLoadoutPending = false;
-	FinishLoadout(DefaultLoadoutPack());
+	if(CurrentLoadoutPack == None)
+		FinishLoadout(DefaultLoadoutPack());
 }
+
+//Queues a weapon granted by the current pack and remembers it, so a later swap can take it back
+function QueueLoadoutWeapon(class<Weapon> WeaponClass)
+{
+	local int i;
+
+	if(WeaponClass == None)
+		return;
+
+	for(i = 0; i < LoadoutWeapons.Length; i++)
+	{
+		if(LoadoutWeapons[i] == WeaponClass)
+			break;
+	}
+	if(i == LoadoutWeapons.Length)
+	{
+		LoadoutWeapons.Length = i + 1;
+		LoadoutWeapons[i] = WeaponClass;
+	}
+	QueueWeapon(WeaponClass, None, 0, 0, 0);
+}
+
+//True if WeaponClass came from the current pack and NewPack does not grant it too
+function bool IsOldLoadoutWeapon(class<Weapon> WeaponClass, RPGAbility NewPack)
+{
+	local int i;
+
+	for(i = 0; i < LoadoutWeapons.Length; i++)
+	{
+		if(NewPack != None && NewPack.GrantsLoadoutWeapon(LoadoutWeapons[i]))
+			continue;
+		if(WeaponClass == LoadoutWeapons[i])
+			return true;
+		//QueueWeapon stores the overridden class, so match that as well
+		if(WeaponClass == class<Weapon>(DynamicLoadObject(RPGMut.GetInventoryClassOverride(string(LoadoutWeapons[i])), class'Class')))
+			return true;
+	}
+	return false;
+}
+
+//Removes the current pack's weapons, queued or owned, before NewPack's are granted. Weapons NewPack also grants are kept.
+function ClearLoadoutWeapons(RPGAbility NewPack)
+{
+	local int i, Q, n;
+	local GrantWeapon GW;
+	local Weapon W;
+	local Inventory Inv;
+	local array<Weapon> Doomed;
+
+	if(LoadoutWeapons.Length == 0)
+		return;
+
+	for(Q = 0; Q < 2; Q++)
+	{
+		for(i = GrantQueueCount(Q) - 1; i >= 0; i--)
+		{
+			GW = GrantQueueAt(Q, i);
+			if(!GW.bSaved && IsOldLoadoutWeapon(GW.WeaponClass, NewPack))
+				GrantQueueRemove(Q, i);
+		}
+	}
+
+	if(Controller.Pawn != None)
+	{
+		for(Inv = Controller.Pawn.Inventory; Inv != None; Inv = Inv.Inventory)
+		{
+			W = Weapon(Inv);
+			if(W != None && IsOldLoadoutWeapon(W.Class, NewPack))
+				Doomed[Doomed.Length] = W;
+		}
+
+		for(n = 0; n < Doomed.Length; n++)
+		{
+			Controller.Pawn.DeleteInventory(Doomed[n]);
+			Doomed[n].Destroy();
+		}
+
+		if(Controller.Pawn.Weapon == None)
+			Controller.SwitchToBestWeapon();
+	}
+
+	LoadoutWeapons.Length = 0;
+}
+
 
 simulated function ClientBeginLoadout()
 {

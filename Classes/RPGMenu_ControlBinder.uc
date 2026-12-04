@@ -101,6 +101,10 @@ defaultproperties
 	BindingLabel(9)="Destroy Turrets"
 	Bindings(10)=(KeyLabel="Destroy Totems",Alias="KillTotems")
 	BindingLabel(10)="Destroy Totems"
+	Bindings(11)=(bIsSectionLabel=true,KeyLabel="Weapons")
+	BindingLabel(11)="Weapons"
+	Bindings(12)=(KeyLabel="Change Weapon Loadout",Alias="RPGChangeLoadout")
+	BindingLabel(12)="Change Weapon Loadout"
 	
 	ArtifactSelectionHeader="Artifact Selection"
 	ArtifactActivationHeader="Artifact Activation"
