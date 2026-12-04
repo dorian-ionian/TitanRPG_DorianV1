@@ -2485,8 +2485,14 @@ function SetupLoadout()
 	if(HasSavedWeapons() || LoadoutPacks.Length == 0)
 		return;
 
-	//bots never see the menu, so they get their last pack
-	if(LoadoutPacks.Length == 1 || PlayerController(Controller) == None)
+	//bots never see the menu, so they pick a random owned pack each spawn
+	if(PlayerController(Controller) == None)
+	{
+		FinishLoadout(LoadoutPacks[Rand(LoadoutPacks.Length)]);
+		return;
+	}
+
+	if(LoadoutPacks.Length == 1)
 	{
 		FinishLoadout(DefaultLoadoutPack());
 		return;
