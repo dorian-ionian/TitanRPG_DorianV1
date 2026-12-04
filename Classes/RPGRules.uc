@@ -1171,6 +1171,30 @@ function int ProcessNetDamage(int OriginalDamage, int Damage, pawn injured, pawn
 	return Damage;
 }
 
+//Stock weapons find ammo by parent class, so they would grab and change a child-class ammo instance (e.g. SWX.SWGGAmmo for MinigunAmmo)
+function bool HasChildAmmoFor(Pawn P, class<Weapon> WC)
+{
+    local class<Ammunition> AmmoClass;
+    local Inventory Inv;
+    local int m;
+
+    if(WC == None)
+        return false;
+
+    for(m = 0; m < 2; m++) {
+        if(WC.default.FireModeClass[m] == None)
+            continue;
+        AmmoClass = WC.default.FireModeClass[m].default.AmmoClass;
+        if(AmmoClass == None)
+            continue;
+        for(Inv = P.Inventory; Inv != None; Inv = Inv.Inventory) {
+            if(Inv.Class != AmmoClass && ClassIsChildOf(Inv.Class, AmmoClass))
+                return true;
+        }
+    }
+    return false;
+}
+
 function bool OverridePickupQuery(Pawn Other, Pickup item, out byte bAllowPickup)
 {
 	local RPGPlayerReplicationInfo RPRI;
@@ -1192,6 +1216,12 @@ function bool OverridePickupQuery(Pawn Other, Pickup item, out byte bAllowPickup
             if(W != None)
                 Log("RPGAmmoDebug owned:" @ W @ W.AmmoAmount(0) @ W.AmmoAmount(1));
         }
+    }
+
+    //Block stock weapons that would corrupt SWX-style shared ammo (keeps the held weapon's ammo intact)
+    if(item.IsA('WeaponPickup') && HasChildAmmoFor(Other, class<Weapon>(item.InventoryType))) {
+        bAllowPickup = 0;
+        return true;
     }
 
     //Modified weapon pickup
