@@ -22,12 +22,29 @@ static function bool IsPickupMonster(class<Monster> MonsterClass)
 	return false;
 }
 
-//Copies a player's discovered monsters and their cost/cooldown ranges into the summon artifact, most recently discovered first.
+static function bool MonsterNameBefore(string A, string B)
+{
+	local int i, ca, cb;
+
+	A = Caps(A);
+	B = Caps(B);
+	for(i = 0; i < Len(A) && i < Len(B); i++)
+	{
+		ca = Asc(Mid(A, i, 1));
+		cb = Asc(Mid(B, i, 1));
+		if(ca != cb)
+			return ca < cb;
+	}
+	return Len(A) < Len(B);
+}
+
+//Copies a player's discovered monsters and their cost/cooldown ranges into the summon artifact.
+//The most recently discovered monster is listed first; the rest are sorted alphabetically.
 //Monsters removed from FriendlyMonsterPickup stay in the player's data but are not offered.
 static function FillArtifact(Artifact_SummonMonster Artifact, RPGPlayerReplicationInfo RPRI)
 {
-	local int i, n;
-	local Artifact_SummonMonster.MonsterTypeStruct M;
+	local int i, j, n;
+	local Artifact_SummonMonster.MonsterTypeStruct M, Held;
 
 	Artifact.MonsterTypes.Length = 0;
 	if(RPRI == None || RPRI.DataObject == None)
@@ -46,6 +63,15 @@ static function FillArtifact(Artifact_SummonMonster Artifact, RPGPlayerReplicati
 		M.CooldownMin = default.DiscoverCooldownMin;
 		M.CooldownMax = default.DiscoverCooldownMax;
 		Artifact.MonsterTypes[Artifact.MonsterTypes.Length] = M;
+	}
+
+	//Insertion sort from index 2 on, so index 0 (most recent) stays first
+	for(i = 2; i < Artifact.MonsterTypes.Length; i++)
+	{
+		Held = Artifact.MonsterTypes[i];
+		for(j = i; j > 1 && MonsterNameBefore(Held.DisplayName, Artifact.MonsterTypes[j - 1].DisplayName); j--)
+			Artifact.MonsterTypes[j] = Artifact.MonsterTypes[j - 1];
+		Artifact.MonsterTypes[j] = Held;
 	}
 }
 
