@@ -47,6 +47,7 @@ var array<FavoriteWeapon> FavoriteWeapons;
 
 //Weapon and Artifact Restoration
 var int SummonPage; //server: last monster summon selection page, saved in RPGData
+var int LoadoutPage; //server: last weapon loadout page, saved in RPGData
 
 var Weapon SwitchToWeapon; //client
 
@@ -236,7 +237,7 @@ replication
 		ServerGetArtifact, ServerActivateArtifact, //moved from TitanPlayerController for better compatibility
 		ServerDestroyTurrets, ServerKillMonsters, ServerDestroyTotems,
 		ServerFavoriteWeapon, ServerCancelCombo, ServerRequestMonsterNames, ServerRequestProficiency,
-		ServerSelectLoadout, ServerCloseLoadout, ServerBeginLoadoutChange;
+		ServerSelectLoadout, ServerCloseLoadout, ServerBeginLoadoutChange, ServerSetLoadoutPage;
 }
 
 //Client: set once the local player's names have been requested from the server
@@ -1863,6 +1864,7 @@ function LoadData(RPGData Data)
 	UpdateMasteryTier();
 
 	SummonPage = DataObject.SMP;
+	LoadoutPage = DataObject.LP;
 	
 	Abilities.Remove(0, Abilities.Length);
 	
@@ -1938,6 +1940,7 @@ function SaveData()
 	DataObject.XN = NeededExp;
 
 	DataObject.SMP = SummonPage;
+	DataObject.LP = LoadoutPage;
 
 	DataObject.AB.Remove(0, DataObject.AB.Length);
 	DataObject.AL.Remove(0, DataObject.AL.Length);
@@ -1961,6 +1964,12 @@ simulated function ClientShowSelection(RPGArtifact A, int Page)
 function ServerSetSummonPage(int Page)
 {
 	SummonPage = Page;
+	SaveData();
+}
+
+function ServerSetLoadoutPage(int Page)
+{
+	LoadoutPage = Max(0, Page);
 	SaveData();
 }
 
@@ -2550,7 +2559,7 @@ function OpenLoadoutMenu()
 	local int i;
 
 	bLoadoutPending = true;
-	ClientBeginLoadout();
+	ClientBeginLoadout(LoadoutPage);
 	for(i = 0; i < LoadoutPacks.Length; i++)
 		ClientAddLoadoutOption(LoadoutPacks[i].AbilityName);
 }
@@ -2680,10 +2689,10 @@ function ClearLoadoutWeapons(RPGAbility NewPack)
 }
 
 
-simulated function ClientBeginLoadout()
+simulated function ClientBeginLoadout(int Page)
 {
 	if(Interaction != None)
-		Interaction.BeginLoadout();
+		Interaction.BeginLoadout(Page);
 }
 
 simulated function ClientAddLoadoutOption(string OptionName)

@@ -13,6 +13,7 @@ var config array<string> AB; //ability aliases (mapped to class refs in RPGPlaye
 var config array<int> AL; //ability levels
 
 var config int SMP; //last monster summon selection page (0-based)
+var config int LP; //last weapon loadout selection page (0-based)
 
 var config array<string> WP; //weapon class names with recorded kills
 var config array<int> WK; //lifetime kills per weapon in WP

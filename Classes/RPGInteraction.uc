@@ -193,7 +193,10 @@ function bool KeyEvent(EInputKey Key, EInputAction Action, float Delta)
 		else if(Key == IK_0)
 		{
 			if(GetLoadoutPageCount() > 1)
+			{
 				LoadoutPage = (LoadoutPage + 1) % GetLoadoutPageCount();
+				RPRI.ServerSetLoadoutPage(LoadoutPage);
+			}
 			return true;
 		}
 		else if(Key >= IK_1 && Key <= IK_9)
@@ -383,10 +386,10 @@ function CloseSelection()
 	SelectionPage = 0;
 }
 
-function BeginLoadout()
+function BeginLoadout(int Page)
 {
 	LoadoutNames.Length = 0;
-	LoadoutPage = 0;
+	LoadoutPage = Page;
 	bLoadoutOpen = true;
 }
 
