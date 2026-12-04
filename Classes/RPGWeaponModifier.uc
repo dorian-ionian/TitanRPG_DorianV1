@@ -22,6 +22,8 @@ var config float DamageBonus, BonusPerLevel;
 //Visual
 var bool bIdentified;
 var Material ModifierOverlay;
+//Weapons (and their subclasses) that never get a modifier overlay
+var config array<class<Weapon> > NoOverlayWeapons;
 
 //Client Sync
 var Sync_OverlayMaterial SyncThirdPerson;
@@ -546,6 +548,7 @@ simulated function ClientSetFirstPersonOverlay(Material Mat) {
 //Weapons drawn as sprites (Doom weapons) would show the overlay as a flat sprite, so they never get it
 function bool HasSpriteDisplay() {
     local class<WeaponAttachment> AttachClass;
+    local int i;
 
     if(Weapon == None) {
         return false;
@@ -553,6 +556,12 @@ function bool HasSpriteDisplay() {
 
     if(Weapon.IsA('DoomWeapon')) {
         return true;
+    }
+
+    for(i = 0; i < NoOverlayWeapons.Length; i++) {
+        if(NoOverlayWeapons[i] != None && ClassIsChildOf(Weapon.Class, NoOverlayWeapons[i])) {
+            return true;
+        }
     }
 
     AttachClass = class<WeaponAttachment>(Weapon.AttachmentClass);
