@@ -18,6 +18,10 @@ var bool bLowHealthSaid;
 var config float ChatMinInterval;
 var config float ChatRandomInterval;
 var config color ChatColor;
+//Tokens: %master% owner name, %hp% HP percent, %victim% killed monster, %kills% kill count
+var config array<string> CheckInLines;
+var config array<string> KillLines;
+var config array<string> LowHealthLines;
 
 replication
 {
@@ -112,7 +116,6 @@ simulated event Destroyed()
 
 function ServerChatter()
 {
-	local int Pct;
 	local float Frac;
 
 	if(Level.TimeSeconds >= NextCheckInTime)
@@ -127,8 +130,8 @@ function ServerChatter()
 		if(!bLowHealthSaid)
 		{
 			bLowHealthSaid = true;
-			Pct = HealthPercent();
-			SayLine("Hey " $ Master.PlayerName $ ", I'm badly hurt at " $ Pct $ "% HP. Heal me!");
+			if(LowHealthLines.Length > 0)
+				SayLine(FillLine(LowHealthLines[Rand(LowHealthLines.Length)], HealthPercent(), ""));
 		}
 	}
 	else if(Frac > 0.5)
@@ -145,23 +148,33 @@ function int HealthPercent()
 
 function CheckIn()
 {
-	local int Pct;
-	local string Status;
+	if(CheckInLines.Length > 0)
+		SayLine(FillLine(CheckInLines[Rand(CheckInLines.Length)], HealthPercent(), ""));
+}
 
-	Pct = HealthPercent();
-	if(Pct >= 75)
-		Status = "Hey " $ Master.PlayerName $ ", feeling strong at " $ Pct $ "% HP.";
-	else if(Pct >= 40)
-		Status = "Hey " $ Master.PlayerName $ ", still in it at " $ Pct $ "% HP.";
-	else
-		Status = "Hey " $ Master.PlayerName $ ", barely hanging on at " $ Pct $ "% HP!";
+//Replaces the tokens in a configured chat line
+function string FillLine(string Line, int Pct, string Victim)
+{
+	Line = ReplaceToken(Line, "%master%", Master.PlayerName);
+	Line = ReplaceToken(Line, "%hp%", string(Pct));
+	Line = ReplaceToken(Line, "%victim%", Victim);
+	Line = ReplaceToken(Line, "%kills%", string(PetKills));
+	return Line;
+}
 
-	if(PetKills == 1)
-		Status = Status @ "I've got 1 kill so far.";
-	else if(PetKills > 1)
-		Status = Status @ "I've got" @ PetKills @ "kills so far.";
+function string ReplaceToken(string S, string Token, string Value)
+{
+	local string Out;
+	local int p;
 
-	SayLine(Status);
+	p = InStr(S, Token);
+	while(p >= 0)
+	{
+		Out = Out $ Left(S, p) $ Value;
+		S = Mid(S, p + Len(Token));
+		p = InStr(S, Token);
+	}
+	return Out $ S;
 }
 
 //Called by the pet's controller when this pet makes a kill
@@ -181,7 +194,8 @@ function AddKill(Pawn Victim)
 	if(VictimName == "")
 		VictimName = "something";
 
-	SayLine("Got one: " $ VictimName $ ". That's " $ PetKills $ " so far.");
+	if(KillLines.Length > 0)
+		SayLine(FillLine(KillLines[Rand(KillLines.Length)], HealthPercent(), VictimName));
 }
 
 //Sends a line from this pet to every player, prefixed with the pet's name
