@@ -52,7 +52,23 @@ function SendMessage(int Secs)
 
 	PC = PlayerController(Ctrl);
 	if (PC != None)
-		PC.ReceiveLocalizedMessage(class'RPGPillMessage', int(EffectType) * 1000 + Secs);
+		PC.ReceiveLocalizedMessage(class'RPGPillMessage', PillSwitch(EffectType, Secs));
+}
+
+// Packs type, displayed amount and seconds into one int. The amount is computed
+// here because clients read their own TitanRPG.ini, not the server's.
+static function int PillSwitch(byte Type, int Secs)
+{
+	local int Amount;
+
+	Amount = PillAmount(Type);
+	if (Amount > 999)
+		Amount = 999;
+	if (Amount < 0)
+		Amount = 0;
+	if (Secs > 999)
+		Secs = 999;
+	return int(Type) * 1000000 + Amount * 1000 + Secs;
 }
 
 event Timer()
@@ -125,17 +141,32 @@ static function string PillColorName(byte Type)
 	return "";
 }
 
-static function string PillDescription(byte Type)
+static function int PillAmount(byte Type)
 {
 	switch (Type)
 	{
-		case 0: return "+" $ int((class'RPGPillEffect'.default.RedDamageScale - 1.0) * 100) $ "% damage";
-		case 1: return "+" $ int((class'RPGPillEffect'.default.OrangeSpeedScale - 1.0) * 100) $ "% speed";
-		case 2: return "+" $ int(class'RPGPillEffect'.default.YellowShieldPerSecond) $ " shield/sec";
-		case 3: return "+" $ int(class'RPGPillEffect'.default.GreenHealthPerSecond) $ " health/sec";
-		case 4: return "+" $ int((class'RPGPillEffect'.default.BlueJumpScale - 1.0) * 100) $ "% jump";
-		case 5: return "+" $ int(class'RPGPillEffect'.default.IndigoAdrenalinePerSecond) $ " adrenaline/sec";
-		case 6: return "+" $ int((class'RPGPillEffect'.default.VioletHealthScale - 1.0) * 100) $ "% max health";
+		case 0: return int((default.RedDamageScale - 1.0) * 100);
+		case 1: return int((default.OrangeSpeedScale - 1.0) * 100);
+		case 2: return int(default.YellowShieldPerSecond);
+		case 3: return int(default.GreenHealthPerSecond);
+		case 4: return int((default.BlueJumpScale - 1.0) * 100);
+		case 5: return int(default.IndigoAdrenalinePerSecond);
+		case 6: return int((default.VioletHealthScale - 1.0) * 100);
+	}
+	return 0;
+}
+
+static function string PillDescription(byte Type, int Amount)
+{
+	switch (Type)
+	{
+		case 0: return "+" $ Amount $ "% damage";
+		case 1: return "+" $ Amount $ "% speed";
+		case 2: return "+" $ Amount $ " shield/sec";
+		case 3: return "+" $ Amount $ " health/sec";
+		case 4: return "+" $ Amount $ "% jump";
+		case 5: return "+" $ Amount $ " adrenaline/sec";
+		case 6: return "+" $ Amount $ "% max health";
 	}
 	return "";
 }
