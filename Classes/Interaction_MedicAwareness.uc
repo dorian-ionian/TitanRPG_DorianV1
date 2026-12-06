@@ -30,6 +30,9 @@ function PostRender(Canvas C) {
     local Texture BeaconTexture;
     local xPlayer xPC;
 
+    if(InteractionElementsHidden())
+        return;
+
     StackCount = 0;
     InteractionScale = GetInteractionScale();
 

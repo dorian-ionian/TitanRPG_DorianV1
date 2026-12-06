@@ -20,7 +20,9 @@ function PostRender(Canvas C) {
     local float MedicTop;
     local int MedicLevel;
 
-    
+    if(InteractionElementsHidden())
+        return;
+
     FarAwayInv = 1.0f / TeamBeaconMaxDist;
     MedicLevel = GetMedicLevel();
     bMedicBars = MedicLevel > 0;

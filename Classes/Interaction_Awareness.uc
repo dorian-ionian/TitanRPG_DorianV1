@@ -42,6 +42,9 @@ function PostRender(Canvas C) {
     local Color BarColor;
     local float TextTop;
 
+    if(InteractionElementsHidden())
+        return;
+
     StackCount = 0;
     InteractionScale = GetInteractionScale();
 

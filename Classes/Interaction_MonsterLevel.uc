@@ -43,7 +43,7 @@ function PostRender(Canvas C)
 	local Font SavedFont, MonsterFont;
 	local int i;
 
-	if(ViewportOwner.Actor == None)
+	if(ViewportOwner.Actor == None || InteractionElementsHidden())
 		return;
 
 	InteractionScale = GetInteractionScale();

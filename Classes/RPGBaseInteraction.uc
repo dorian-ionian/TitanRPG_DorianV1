@@ -21,35 +21,55 @@ var float InteractionScale;
 
 //Cached copy of the scale, re-read at most every InteractionScaleRefresh seconds
 var float CachedInteractionScale;
+var bool bCachedHideInteraction;
 var float NextInteractionScaleRead;
 const InteractionScaleRefresh = 2.0;
 
 //Pawns projected this many pixels past the screen edge are still checked; others skip the line trace
 const ScreenCullMargin = 150.0;
 
-//Read from InvasionPro's DorianRPGInvServerSettings.ini; falls back to 1.0 when InvasionPro is not loaded
-function float GetInteractionScale() {
+//Reads InvasionPro's client settings. Scale is 1.0 and nothing is hidden when InvasionPro is not loaded.
+//An unnamed new gets the current class defaults; a named object keeps the values from its first read.
+//Returns true when the player turned off the interaction elements.
+static function bool LoadInteractionSettings(out float Scale) {
     local class<Object> C;
     local Object Obj;
+
+    C = class<Object>(DynamicLoadObject("InvasionProv1_7modV1.DorianRPGInvServerSettings", class'Class', true));
+    if (C == None) {
+        Scale = 1.0;
+        return false;
+    }
+    Obj = new(None) C;
+    Scale = FClamp(float(Obj.GetPropertyText("InteractionScale")), 0.5, 2.0);
+    return Obj.GetPropertyText("bShowInteractionElements") == "False";
+}
+
+//Re-reads the settings at most every InteractionScaleRefresh seconds
+function RefreshInteractionSettings() {
     local float Now;
 
     if(ViewportOwner.Actor == None)
-        return 1.0;
+        return;
 
     Now = ViewportOwner.Actor.Level.TimeSeconds;
     if(Now < NextInteractionScaleRead)
-        return CachedInteractionScale;
+        return;
     NextInteractionScaleRead = Now + InteractionScaleRefresh;
+    bCachedHideInteraction = LoadInteractionSettings(CachedInteractionScale);
+}
 
-    C = class<Object>(DynamicLoadObject("InvasionProv1_7modV1.DorianRPGInvServerSettings", class'Class', true));
-    if (C == None)
-        CachedInteractionScale = 1.0;
-    else
-    {
-        Obj = new(None, "DorianRPGInvServerSettings") C;
-        CachedInteractionScale = FClamp(float(Obj.GetPropertyText("InteractionScale")), 0.5, 2.0);
-    }
+function float GetInteractionScale() {
+    if(ViewportOwner.Actor == None)
+        return 1.0;
+    RefreshInteractionSettings();
     return CachedInteractionScale;
+}
+
+//True when the player turned off the interaction text, bars and damage numbers
+function bool InteractionElementsHidden() {
+    RefreshInteractionSettings();
+    return bCachedHideInteraction;
 }
 
 //Gets the team color for a PlayerReplicationInfo

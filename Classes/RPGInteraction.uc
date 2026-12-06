@@ -33,6 +33,10 @@ var bool bWarnedNoRPRI;
 var float NextDamageScan;
 var array<DamageSnapshot> DamageSnaps;
 
+//Player toggle for interaction text, bars and damage numbers (InvasionPro client setting), re-read every 2 seconds
+var bool bHideInteractionElements;
+var float NextInteractionSettingsRead;
+
 var RPGSettings Settings;
 var RPGCharSettings CharSettings;
 
@@ -844,13 +848,21 @@ function PostRender(Canvas Canvas)
 	local Pawn P;
 	
 	local HudCDeathmatch HUD;
+	local float UnusedScale;
 	
 	if(ViewportOwner == None || ViewportOwner.Actor == None)
 		return;
 	
 	TimeSeconds = ViewportOwner.Actor.Level.TimeSeconds;
 
-	DrawDamageNumbers(Canvas);
+	if(TimeSeconds >= NextInteractionSettingsRead)
+	{
+		NextInteractionSettingsRead = TimeSeconds + 2.0;
+		bHideInteractionElements = class'RPGBaseInteraction'.static.LoadInteractionSettings(UnusedScale);
+	}
+
+	if(!bHideInteractionElements)
+		DrawDamageNumbers(Canvas);
 
 	P = ViewportOwner.Actor.Pawn;
 	if(P == None || P.Health <= 0)
