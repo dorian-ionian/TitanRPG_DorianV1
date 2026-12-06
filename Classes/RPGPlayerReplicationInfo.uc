@@ -15,6 +15,9 @@ var config bool bDebugAmmoLog;
 //logs grant queue and inventory state in ModifyPlayer; FALSE by default
 var config bool bDebugGrantLog;
 
+//ammo class names with a stock MaxAmmo under 5 that still take Max Ammo (e.g. RFSystem's remote charge)
+var config array<string> ExtraMaxAmmoClasses;
+
 //Temporary bot: its level follows the human team average and is never saved
 var bool bTempBot;
 var bool bSpawnModify; //true only while ModifyPlayer applies abilities to a freshly spawned pawn
@@ -237,7 +240,7 @@ replication
 		ServerGetArtifact, ServerActivateArtifact, //moved from TitanPlayerController for better compatibility
 		ServerDestroyTurrets, ServerKillMonsters, ServerDestroyTotems,
 		ServerFavoriteWeapon, ServerCancelCombo, ServerRequestMonsterNames, ServerRequestProficiency,
-		ServerSelectLoadout, ServerCloseLoadout, ServerBeginLoadoutChange, ServerSetLoadoutPage;
+		ServerSelectLoadout, ServerCloseLoadout, ServerBeginLoadoutChange, ServerSetLoadoutPage, ServerReopenLoadout;
 }
 
 //Client: set once the local player's names have been requested from the server
@@ -2570,11 +2573,17 @@ function OpenLoadoutMenu()
 		ClientAddLoadoutOption(LoadoutPacks[i].AbilityName);
 }
 
-//Mid-spawn: the player asks to swap weapon packs. Needs two or more packs and no Denial weapons pending
+//Mid-spawn: the player asks to swap weapon packs. Needs two or more packs and no Denial weapons pending.
+//A menu that is already pending is sent again, since it may never have reached a client that joined midmatch
 function ServerBeginLoadoutChange()
 {
-	if(bLoadoutPending || Controller == None || Controller.Pawn == None || PlayerController(Controller) == None)
+	if(Controller == None || Controller.Pawn == None || PlayerController(Controller) == None)
 		return;
+	if(bLoadoutPending)
+	{
+		OpenLoadoutMenu();
+		return;
+	}
 	if(HasSavedWeapons())
 		return;
 
@@ -2583,6 +2592,13 @@ function ServerBeginLoadoutChange()
 		return;
 
 	OpenLoadoutMenu();
+}
+
+//Called by a client once its interaction is linked: sends a pending spawn menu that it missed
+function ServerReopenLoadout()
+{
+	if(bLoadoutPending && PlayerController(Controller) != None)
+		OpenLoadoutMenu();
 }
 
 
@@ -2782,9 +2798,21 @@ simulated function bool HasAmmoAbility()
 		|| HasAbility(class'Ability_AmmoRegen') > 0;
 }
 
+//Ammo classes with a stock MaxAmmo under 5 are superweapon ammo, except those listed in ExtraMaxAmmoClasses
 simulated function bool IsConvertibleAmmo(class<Ammunition> AC)
 {
-	return AC != None && AC.default.MaxAmmo >= 5;
+	local int i;
+
+	if(AC == None)
+		return false;
+	if(AC.default.MaxAmmo >= 5)
+		return true;
+	for(i = 0; i < ExtraMaxAmmoClasses.Length; i++)
+	{
+		if(ExtraMaxAmmoClasses[i] ~= string(AC.Name))
+			return true;
+	}
+	return false;
 }
 
 simulated function bool CanConvertWeapon(Weapon W)
@@ -3435,6 +3463,7 @@ simulated function ClientSyncProjectile(vector Location, class<Projectile> Type,
 
 defaultproperties
 {
+	ExtraMaxAmmoClasses(0)="RFRemoteChargeAmmo"
 	HealingExpMultiplier=0 //gotten from RPGRules
 
 	LevelUpSound=Sound'TitanRPG_DorianV1.SoundEffects.LevelUp'

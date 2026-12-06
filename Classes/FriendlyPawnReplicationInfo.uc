@@ -184,7 +184,8 @@ function AddKill(Pawn Victim)
 
 	PetKills++;
 
-	if(Level.TimeSeconds < NextKillChatTime)
+	//A pet that died in the same blast as its victim would report 0% health
+	if(Level.TimeSeconds < NextKillChatTime || Pawn == None || Pawn.Health <= 0)
 		return;
 
 	NextKillChatTime = Level.TimeSeconds + 8.0;

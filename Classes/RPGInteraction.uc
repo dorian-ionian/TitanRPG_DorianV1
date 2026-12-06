@@ -354,6 +354,7 @@ function FindRPRI()
 	}
 
 	RPRI.Interaction = Self;
+	RPRI.ServerReopenLoadout();
 	
 	if(RPRI.bImposter)
 		return;
@@ -1419,7 +1420,10 @@ exec function RPGChangeLoadout()
 	if(RPRI == None)
 		RPRI = class'RPGPlayerReplicationInfo'.static.GetFor(ViewportOwner.Actor);
 	if(RPRI != None)
+	{
+		RPRI.Interaction = Self; //the menu can only open on a client whose interaction is linked
 		RPRI.ServerBeginLoadoutChange();
+	}
 }
 
 exec function KillMonsters()
