@@ -13,7 +13,6 @@ var string MonsterDisplayName; //from MonsterNameTable, resolved on the server
 //Server-only chat: the pet checks in with its owner and announces kills
 var int PetKills;
 
-var config bool bKillDebugLog;
 var float NextCheckInTime;
 var float NextKillChatTime;
 var bool bLowHealthSaid;

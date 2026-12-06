@@ -518,13 +518,6 @@ function SearchAndDestroyCommand()
 
 function NotifyKilled(Controller Killer, Controller Killed, pawn KilledPawn)
 {
-    if(class'FriendlyPawnReplicationInfo'.default.bKillDebugLog)
-    {
-        Log("PetKillProbe: pet "$Self$" killer "$Killer$" killed "$KilledPawn$" fpri "$FPRI);
-        if(FPRI != None)
-            Log("PetKillProbe: petkills "$FPRI.PetKills$" chat gate "$FPRI.NextKillChatTime$" time "$Level.TimeSeconds);
-    }
-
     if(Killer == Self && FPRI != None)
         FPRI.AddKill(KilledPawn);
 
