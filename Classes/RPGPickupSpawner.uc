@@ -220,6 +220,7 @@ function SpawnRandomPickup() {
             APickup.AddToNavigation();
             APickup.bDropped = True;
             APickup.SetTimer(PickupLifetime, false);
+            Spawn(class'RPGPickupFader', Self).Init(APickup, PickupLifetime);
             
             CurrentPickups[CurrentPickups.length] = APickup;
         }
