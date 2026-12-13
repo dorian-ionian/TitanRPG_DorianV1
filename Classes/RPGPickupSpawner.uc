@@ -28,6 +28,7 @@ var config StaticMesh PickupStatic;
 var config float PickupDrawScale;
 var config float AmmoRadius; //distance from a weapon pickup to each of its three falling ammo pickups
 var config bool bDebugLog; //logs which weapon ammo path ran (triangle, OmniAmmo fallback, or none)
+var config bool bSpawnWeaponAmmo; //set False to stop spawning ammo and OmniAmmo beside weapon pickups
 
 var array<PathNode> PathNodes;
 
@@ -226,7 +227,7 @@ function SpawnRandomPickup() {
             
             CurrentPickups[CurrentPickups.length] = APickup;
 
-            if (WeaponPickup(APickup) != None) {
+            if (bSpawnWeaponAmmo && WeaponPickup(APickup) != None) {
                 SpawnWeaponAmmo(APickup);
             }
         }
@@ -333,4 +334,5 @@ defaultproperties {
     PickupStatic=None
     PickupDrawScale=1
     AmmoRadius=60
+    bSpawnWeaponAmmo=True
 }
