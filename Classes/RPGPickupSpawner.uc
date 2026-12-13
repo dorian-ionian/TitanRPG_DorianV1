@@ -26,6 +26,7 @@ var config float PickupLifetime;
 var config float PickupMinSpacing; //no new pickup spawns within this radius of another pickup
 var config StaticMesh PickupStatic;
 var config float PickupDrawScale;
+var config float AmmoRadius; //distance from a weapon pickup to each of its three falling ammo pickups
 
 var array<PathNode> PathNodes;
 
@@ -223,7 +224,63 @@ function SpawnRandomPickup() {
             Spawn(class'RPGPickupFader', Self).Init(APickup, PickupLifetime);
             
             CurrentPickups[CurrentPickups.length] = APickup;
+
+            if (WeaponPickup(APickup) != None) {
+                SpawnWeaponAmmo(APickup);
+            }
         }
+    }
+}
+
+//Returns the ammo pickup class of a weapon's first fire mode, read from class defaults so no weapon has to be spawned
+function class<Pickup> WeaponAmmoPickupClass(class<Weapon> WeaponClass) {
+    local int m;
+
+    for (m = 0; m < 2; m++) {
+        if (WeaponClass.default.FireModeClass[m] != None &&
+            WeaponClass.default.FireModeClass[m].default.AmmoClass != None &&
+            WeaponClass.default.FireModeClass[m].default.AmmoClass.default.PickupClass != None) {
+            return WeaponClass.default.FireModeClass[m].default.AmmoClass.default.PickupClass;
+        }
+    }
+    return None;
+}
+
+//Spawns three ammo pickups in a triangle around a weapon pickup. They fall, but the weapon pickup stays put.
+function SpawnWeaponAmmo(Pickup WeaponPick) {
+    local class<Pickup> AmmoClass;
+    local Pickup AmmoPick;
+    local vector Offset;
+    local rotator Dir;
+    local int i;
+
+    AmmoClass = WeaponAmmoPickupClass(class<Weapon>(WeaponPick.InventoryType));
+    if (AmmoClass == None) {
+        return;
+    }
+
+    for (i = 0; i < 3; i++) {
+        //65536 rotator units make a full turn, so 21845 is 120 degrees
+        Dir.Pitch = 0;
+        Dir.Yaw = i * 21845;
+        Dir.Roll = 0;
+        Offset = AmmoRadius * vector(Dir);
+        AmmoPick = Spawn(AmmoClass, Self,, WeaponPick.Location + Offset);
+        if (AmmoPick == None) {
+            continue;
+        }
+
+        //Same settings MapPickupSpawner uses so the fall replicates to clients
+        AmmoPick.SetPhysics(PHYS_Falling);
+        AmmoPick.bOnlyReplicateHidden = false;
+        AmmoPick.bOnlyDirtyReplication = false;
+        AmmoPick.NetUpdateFrequency = 8;
+
+        AmmoPick.RespawnEffect();
+        AmmoPick.RespawnTime = 0.0;
+        AmmoPick.bDropped = True;
+        AmmoPick.SetTimer(PickupLifetime, false);
+        Spawn(class'RPGPickupFader', Self).Init(AmmoPick, PickupLifetime);
     }
 }
 
@@ -239,4 +296,5 @@ defaultproperties {
     PickupMinSpacing=300
     PickupStatic=None
     PickupDrawScale=1
+    AmmoRadius=60
 }
