@@ -247,42 +247,51 @@ function class<Pickup> WeaponAmmoPickupClass(class<Weapon> WeaponClass) {
 }
 
 //Spawns three ammo pickups in a triangle around a weapon pickup. They fall, but the weapon pickup stays put.
+//If no ammo can be spawned, one OmniAmmoPickup is spawned next to the weapon instead.
 function SpawnWeaponAmmo(Pickup WeaponPick) {
     local class<Pickup> AmmoClass;
     local Pickup AmmoPick;
     local vector Offset;
     local rotator Dir;
-    local int i;
+    local int i, Spawned;
 
     AmmoClass = WeaponAmmoPickupClass(class<Weapon>(WeaponPick.InventoryType));
-    if (AmmoClass == None) {
-        return;
-    }
-
-    for (i = 0; i < 3; i++) {
-        //65536 rotator units make a full turn, so 21845 is 120 degrees
-        Dir.Pitch = 0;
-        Dir.Yaw = i * 21845;
-        Dir.Roll = 0;
-        Offset = AmmoRadius * vector(Dir);
-        AmmoPick = Spawn(AmmoClass, Self,, WeaponPick.Location + Offset);
-        if (AmmoPick == None) {
-            continue;
+    if (AmmoClass != None) {
+        for (i = 0; i < 3; i++) {
+            //65536 rotator units make a full turn, so 21845 is 120 degrees
+            Dir.Pitch = 0;
+            Dir.Yaw = i * 21845;
+            Dir.Roll = 0;
+            Offset = AmmoRadius * vector(Dir);
+            AmmoPick = Spawn(AmmoClass, Self,, WeaponPick.Location + Offset);
+            if (AmmoPick != None) {
+                PrepareFallingAmmo(AmmoPick);
+                Spawned++;
+            }
         }
-
-        //Same settings MapPickupSpawner uses so the fall replicates to clients
-        AmmoPick.SetPhysics(PHYS_Falling);
-        AmmoPick.bOnlyReplicateHidden = false;
-        AmmoPick.bOnlyDirtyReplication = false;
-        AmmoPick.NetUpdateFrequency = 8;
-
-        AmmoPick.RespawnEffect();
-        AmmoPick.RespawnTime = 0.0;
-        AmmoPick.bDropped = True;
-        AmmoPick.AddToNavigation();
-        AmmoPick.SetTimer(PickupLifetime, false);
-        Spawn(class'RPGPickupFader', Self).Init(AmmoPick, PickupLifetime);
     }
+
+    if (Spawned == 0) {
+        AmmoPick = Spawn(class'OmniAmmoPackV1.OmniAmmoPickup', Self,, WeaponPick.Location + AmmoRadius * vect(1, 0, 0));
+        if (AmmoPick != None) {
+            PrepareFallingAmmo(AmmoPick);
+        }
+    }
+}
+
+function PrepareFallingAmmo(Pickup AmmoPick) {
+    //Same settings MapPickupSpawner uses so the fall replicates to clients
+    AmmoPick.SetPhysics(PHYS_Falling);
+    AmmoPick.bOnlyReplicateHidden = false;
+    AmmoPick.bOnlyDirtyReplication = false;
+    AmmoPick.NetUpdateFrequency = 8;
+
+    AmmoPick.RespawnEffect();
+    AmmoPick.RespawnTime = 0.0;
+    AmmoPick.bDropped = True;
+    AmmoPick.AddToNavigation();
+    AmmoPick.SetTimer(PickupLifetime, false);
+    Spawn(class'RPGPickupFader', Self).Init(AmmoPick, PickupLifetime);
 }
 
 defaultproperties {
