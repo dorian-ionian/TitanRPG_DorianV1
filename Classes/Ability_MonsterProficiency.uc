@@ -70,10 +70,11 @@ function ModifyMonster(Monster M, Pawn Master)
 		return;
 
 	Tier = GetMonsterTier(RPRI.GetMonsterKills(M.Class));
-	if(Tier <= 0 || Tier > TierHealthBonus.Length)
+	//Tiers past the last bonus entry keep that last bonus
+	if(Tier <= 0 || TierHealthBonus.Length == 0)
 		return;
 
-	Scale = 1.0 + TierHealthBonus[Tier - 1];
+	Scale = 1.0 + TierHealthBonus[Min(Tier, TierHealthBonus.Length) - 1];
 	M.Health = int(float(M.Health) * Scale);
 	M.SuperHealthMax = M.SuperHealthMax - M.HealthMax + M.Health;
 	M.HealthMax = M.Health;
@@ -89,10 +90,11 @@ function AdjustMonsterDamage(out int Damage, Pawn Monster)
 		return;
 
 	Tier = GetMonsterTier(RPRI.GetMonsterKills(class<Monster>(Monster.Class)));
-	if(Tier <= 0 || Tier > TierDamageBonus.Length)
+	//Tiers past the last bonus entry keep that last bonus
+	if(Tier <= 0 || TierDamageBonus.Length == 0)
 		return;
 
-	Scale = 1.0 + TierDamageBonus[Tier - 1];
+	Scale = 1.0 + TierDamageBonus[Min(Tier, TierDamageBonus.Length) - 1];
 	Damage = int(float(Damage) * Scale);
 }
 

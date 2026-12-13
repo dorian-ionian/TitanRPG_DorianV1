@@ -186,8 +186,9 @@ function AdjustHitDamage(out int Damage, class<Weapon> HitGun)
 		return;
 
 	Tier = GetMasteryTier(RPRI.GetWeaponKills(HitGun));
-	if(Tier > 0 && Tier <= TierDamageBonus.Length)
-		Damage = int(float(Damage) * (1.0 + TierDamageBonus[Tier - 1]));
+	//Tiers past the last bonus entry keep that last bonus
+	if(Tier > 0 && TierDamageBonus.Length > 0)
+		Damage = int(float(Damage) * (1.0 + TierDamageBonus[Min(Tier, TierDamageBonus.Length) - 1]));
 }
 
 function int GetMasteryTier(int Kills)
