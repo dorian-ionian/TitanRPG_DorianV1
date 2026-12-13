@@ -279,6 +279,7 @@ function SpawnWeaponAmmo(Pickup WeaponPick) {
         AmmoPick.RespawnEffect();
         AmmoPick.RespawnTime = 0.0;
         AmmoPick.bDropped = True;
+        AmmoPick.AddToNavigation();
         AmmoPick.SetTimer(PickupLifetime, false);
         Spawn(class'RPGPickupFader', Self).Init(AmmoPick, PickupLifetime);
     }
