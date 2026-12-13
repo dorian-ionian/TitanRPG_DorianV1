@@ -27,6 +27,7 @@ var config float PickupMinSpacing; //no new pickup spawns within this radius of 
 var config StaticMesh PickupStatic;
 var config float PickupDrawScale;
 var config float AmmoRadius; //distance from a weapon pickup to each of its three falling ammo pickups
+var config bool bDebugLog; //logs which weapon ammo path ran (triangle, OmniAmmo fallback, or none)
 
 var array<PathNode> PathNodes;
 
@@ -256,7 +257,9 @@ function SpawnWeaponAmmo(Pickup WeaponPick) {
     local int i, Spawned;
 
     AmmoClass = WeaponAmmoPickupClass(class<Weapon>(WeaponPick.InventoryType));
-    if (AmmoClass != None) {
+    if (AmmoClass == None) {
+        if (bDebugLog) Log("RPGPickupSpawner: no ammo pickup class for " $ WeaponPick.InventoryType $ ", using OmniAmmo fallback", 'TitanRPG');
+    } else {
         for (i = 0; i < 3; i++) {
             //65536 rotator units make a full turn, so 21845 is 120 degrees
             Dir.Pitch = 0;
@@ -272,11 +275,31 @@ function SpawnWeaponAmmo(Pickup WeaponPick) {
     }
 
     if (Spawned == 0) {
-        AmmoPick = Spawn(class'OmniAmmoPackV1.OmniAmmoPickup', Self,, WeaponPick.Location + AmmoRadius * vect(1, 0, 0));
+        SpawnOmniFallback(WeaponPick);
+    }
+}
+
+//Spawns one OmniAmmoPickup beside the weapon. Tries four directions, since one spot may be inside geometry.
+function SpawnOmniFallback(Pickup WeaponPick) {
+    local Pickup AmmoPick;
+    local vector Offset;
+    local rotator Dir;
+    local int i;
+
+    for (i = 0; i < 4; i++) {
+        //16384 rotator units is a quarter turn
+        Dir.Pitch = 0;
+        Dir.Yaw = i * 16384;
+        Dir.Roll = 0;
+        Offset = AmmoRadius * vector(Dir);
+        AmmoPick = Spawn(class'OmniAmmoPackV1.OmniAmmoPickup', Self,, WeaponPick.Location + Offset);
         if (AmmoPick != None) {
             PrepareFallingAmmo(AmmoPick);
+            if (bDebugLog) Log("RPGPickupSpawner: spawned OmniAmmo fallback for " $ WeaponPick.InventoryType $ " at direction " $ i, 'TitanRPG');
+            return;
         }
     }
+    if (bDebugLog) Log("RPGPickupSpawner: no room for OmniAmmo fallback beside " $ WeaponPick.InventoryType, 'TitanRPG');
 }
 
 function PrepareFallingAmmo(Pickup AmmoPick) {
