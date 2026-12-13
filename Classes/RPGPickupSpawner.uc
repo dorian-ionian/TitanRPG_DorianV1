@@ -284,14 +284,17 @@ function SpawnOmniFallback(Pickup WeaponPick) {
     local Pickup AmmoPick;
     local vector Offset;
     local rotator Dir;
+    local float Distance;
     local int i;
 
+    //Clear the weapon and the OmniAmmo crate, so they don't overlap
+    Distance = WeaponPick.CollisionRadius + class'OmniAmmoPackV1.OmniAmmoPickup'.default.CollisionRadius + 16;
     for (i = 0; i < 4; i++) {
         //16384 rotator units is a quarter turn
         Dir.Pitch = 0;
         Dir.Yaw = i * 16384;
         Dir.Roll = 0;
-        Offset = AmmoRadius * vector(Dir);
+        Offset = Distance * vector(Dir);
         AmmoPick = Spawn(class'OmniAmmoPackV1.OmniAmmoPickup', Self,, WeaponPick.Location + Offset);
         if (AmmoPick != None) {
             PrepareFallingAmmo(AmmoPick);
