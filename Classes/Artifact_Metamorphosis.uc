@@ -112,6 +112,10 @@ function OnSelection(int i)
     Cooldown = MonsterTypes[i].Cooldown;
     PawnClass = MonsterTypes[i].MonsterClass;
     bFlying = MonsterTypes[i].bFlying;
+
+    //reverting from a monster is free, so the monster form's cooldown must not block it
+    if(PawnClass == class'xPawn' && MorphMonster(Instigator) != None)
+        NextUseTime = 0;
 }
 
 simulated function string GetSelectionTitle()

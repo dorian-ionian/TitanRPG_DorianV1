@@ -160,7 +160,9 @@ function bool Metamorphosize(Artifact_Metamorphosis A, Pawn Other, class<Pawn> P
         if(xPawn(Other).CurrentCombo != None)
             xPawn(Other).CurrentCombo.Destroy();
 
-        StoredWeapons.Length = 0;
+        //a monster has no weapons to store, so keep what the player had before transforming
+        if(MorphMonster(Other) == None)
+            StoredWeapons.Length = 0;
         StoredArtifacts.Length = 0;
         for(Inv = Other.Inventory; Inv != None; Inv = Inv.Inventory)
         {
@@ -246,12 +248,20 @@ function bool Metamorphosize(Artifact_Metamorphosis A, Pawn Other, class<Pawn> P
             return true;
         }
 
-        RestoreWeapons(P); //add weapons to queue because they get added by ModifyPlayer
+        //monsters get no weapons back, so their stored ones stay for reverting
+        if(MorphMonster(P) == None)
+            RestoreWeapons(P); //add weapons to queue because they get added by ModifyPlayer
         RPRI.ModifyPlayer(P); //give weapons and activate abilities
         RestoreArtifacts(P); //replace any artifacts with our old ones to initate cooldowns
 
+        //monster forms are always third person
+        if(MorphMonster(P) != None)
+            bBehindView = true;
         if(bBehindView)
+        {
+            PC.bBehindView = true;
             PC.ClientSetBehindView(true);
+        }
 
         Spawn(class'FX_Metamorphosis', P,, P.Location);
 
@@ -502,7 +512,7 @@ defaultproperties
     MonsterPreText=", you can transform into the"
     MonsterPostText="."
     AbilityName="Metamorphosis"
-    Description="You are granted the Metamorphic Charm when you spawn, which allows you to transform into different monsters and use their own abilities against them.|Upon transformation, all your weapons and artifacts will be preserved and all your abilities and stats will apply (weapon speed will only affect your firing speed by 0.5% per level).|As a monster, you cannot use your weapons (you can, however, scroll through them and toss them). You may, however, pick up any weapon, item, or artifact on the map as if you weren't a monster.|You may revert back to your normal form for free by using the Metamorphic Charm.|Each level of this ability allows you to transform into more powerful monsters.|Passively, while transformed, you also have $1 increased damage bonus and $2 increased damage reduction."
+    Description="You are granted the Metamorphic Charm when you spawn, which allows you to transform into different monsters and use their own abilities against them.|Upon transformation, all your weapons and artifacts will be preserved and all your abilities and stats will apply (weapon speed will only affect your firing speed by 0.5% per level).|As a monster, you cannot use weapons: any weapon you would receive is discarded, and you are forced into third person. You may still pick up items and artifacts on the map.|You may revert back to your normal form for free by using the Metamorphic Charm.|Each level of this ability allows you to transform into more powerful monsters.|Passively, while transformed, you also have $1 increased damage bonus and $2 increased damage reduction."
     LevelCost(0)=5
     LevelCost(1)=5
     LevelCost(2)=10

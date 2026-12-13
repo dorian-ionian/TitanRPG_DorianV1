@@ -103,6 +103,14 @@ simulated function vector CalcDrawOffset(inventory Inv)
     return Super.CalcDrawOffset(Inv);
 }
 
+//monster forms can't use weapons: returning false makes Inventory.GiveTo destroy the weapon
+function bool AddInventory(Inventory NewItem)
+{
+    if(Weapon(NewItem) != None)
+        return false;
+    return Super.AddInventory(NewItem);
+}
+
 simulated function Tick(float DeltaTime)
 {
     local byte i;
