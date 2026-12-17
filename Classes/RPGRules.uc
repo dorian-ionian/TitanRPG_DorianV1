@@ -328,6 +328,8 @@ function ScoreKill(Controller Killer, Controller Killed)
 
 	KilledPawn = Killed.Pawn;
 	KillCreditWeapon = TakeLastHitWeapon(KilledPawn, Killer);
+	if(ClassIsChildOf(KillDamageType, class'RPGDamageType') && class<RPGDamageType>(KillDamageType).default.bNoWeaponCredit)
+		KillCreditWeapon = None;
 	
 	//Drop artifacts
 	if(KilledPawn != None)
@@ -1050,7 +1052,7 @@ function int ProcessNetDamage(int OriginalDamage, int Damage, pawn injured, pawn
 
 		//The gun that dealt this hit. Proficiency and the killing blow credit it, not whatever is held
 		HitGun = None;
-		if(W != None)
+		if(W != None && !(ClassIsChildOf(DamageType, class'RPGDamageType') && class<RPGDamageType>(DamageType).default.bNoWeaponCredit))
 			HitGun = GetHitWeaponClass(instigatedBy, W, DamageType);
 
 		//Remember the weapon that dealt this hit, so the killing blow credits it instead of whatever is held at death

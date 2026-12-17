@@ -4,5 +4,8 @@ class RPGDamageType extends DamageType
 
 var class<Weapon> StatWeapon;
 
+//Hits and kills with this damage type earn no weapon proficiency for the held weapon
+var bool bNoWeaponCredit;
+
 defaultproperties {
 }
