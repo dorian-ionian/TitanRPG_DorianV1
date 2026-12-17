@@ -104,7 +104,8 @@ function SpawnVolley()
 
 			//only drop onto something solid so nothing falls off the map
 			End = Start - vect(0,0,1) * (Start.Z - RainMin.Z + 2000);
-			bFound = Trace(HitLocation, HitNormal, End, Start) != None;
+			//a hit right at the start means the start is inside solid geometry (roof or skybox), so the spawn would fail
+			bFound = Trace(HitLocation, HitNormal, End, Start) != None && VSize(HitLocation - Start) > 1.0;
 		}
 		if(!bFound)
 			continue;
@@ -112,7 +113,11 @@ function SpawnVolley()
 
 		Drop = Spawn(class'ExperiencePickup', None, '', Start);
 		if(Drop == None)
+		{
+			if(bDebugLog)
+				Log("RPGExperienceRain: spawn failed at" @ Start @ "floor hit" @ HitLocation);
 			continue;
+		}
 
 		Drop.InitDroppedPickupFor(None); //falling pickup that settles on the floor
 		Drop.bBounce = true;
