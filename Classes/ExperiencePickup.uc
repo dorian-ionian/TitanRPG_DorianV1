@@ -28,6 +28,7 @@ event Landed(Vector HitNormal)
 	if(bRainDrop && RainBounces < 2)
 	{
 		RainBounces++;
+		SetBase(None); //still standing on the floor otherwise, so the upward velocity is ignored
 		Velocity = vect(0,0,1) * RainBounceSpeed / RainBounces;
 		SetPhysics(PHYS_Falling);
 		return;
