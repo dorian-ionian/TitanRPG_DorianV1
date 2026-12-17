@@ -78,7 +78,7 @@ function BuildRainBounds()
 
 function SpawnVolley()
 {
-	local int i, Try, Placed;
+	local int i, Try, Placed, Hits;
 	local vector Anchor, Start, End, HitLocation, HitNormal;
 	local ExperiencePickup Drop;
 	local bool bFound;
@@ -89,6 +89,7 @@ function SpawnVolley()
 		return;
 
 	Placed = 0;
+	Hits = 0;
 	for(i = 0; i < RainPerVolley; i++)
 	{
 		//start above a random navigation point, offset a little so drops cover the space between them;
@@ -107,6 +108,7 @@ function SpawnVolley()
 		}
 		if(!bFound)
 			continue;
+		Hits++;
 
 		Drop = Spawn(class'ExperiencePickup', None, '', Start);
 		if(Drop == None)
@@ -122,7 +124,7 @@ function SpawnVolley()
 	}
 
 	if(bDebugLog)
-		Log("RPGExperienceRain: volley placed" @ Placed @ "of" @ RainPerVolley);
+		Log("RPGExperienceRain: volley floor hits" @ Hits @ "spawned" @ Placed @ "of" @ RainPerVolley);
 }
 
 defaultproperties
