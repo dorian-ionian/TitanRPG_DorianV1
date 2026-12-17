@@ -1069,7 +1069,8 @@ function int ProcessNetDamage(int OriginalDamage, int Damage, pawn injured, pawn
 		//Lightning rod/totem hits are not fired by the held weapon, so its magic must not apply to them either
 		//Landing on a monster (crush) is not a shot either
 		//Countershove/retaliation hits are reflected by a victim's ability, not dealt by the held weapon
-		if(W != None && !IsTurretDamage(DamageType) && !ClassIsChildOf(DamageType, class'DamTypeLightningRod') && !ClassIsChildOf(DamageType, class'Crushed') && DamageType != class'DamTypeCounterShove' && DamageType != class'DamTypeRetaliation')
+		//Flagged damage types (bNoWeaponCredit) are not dealt by the held weapon either, so its modifier must not apply
+		if(W != None && !IsTurretDamage(DamageType) && !ClassIsChildOf(DamageType, class'DamTypeLightningRod') && !ClassIsChildOf(DamageType, class'Crushed') && DamageType != class'DamTypeCounterShove' && DamageType != class'DamTypeRetaliation' && !(ClassIsChildOf(DamageType, class'RPGDamageType') && class<RPGDamageType>(DamageType).default.bNoWeaponCredit))
 		{
 			//Weapon modifier
 			WM = class'RPGWeaponModifier'.static.GetFor(W);
