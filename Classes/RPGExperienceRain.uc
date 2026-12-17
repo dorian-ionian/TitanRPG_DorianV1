@@ -131,6 +131,7 @@ function SpawnVolley()
 
 		Drop.InitDroppedPickupFor(None); //falling pickup that settles on the floor
 		Drop.bRainDrop = true;
+		Drop.bRainDebug = bDebugLog;
 		Drop.RainLife = RainLifeSpan;
 		Drop.RainFadeTime = RainFadeTime;
 		Drop.LifeSpan = RainLifeSpan;

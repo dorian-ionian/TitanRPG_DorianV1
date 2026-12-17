@@ -10,6 +10,7 @@ var float RainFadeTime;  //final seconds of RainLife used to shrink and dim it
 var float RainAge;
 var int RainBounces;     //bounces done so far on the way down
 var float RainBounceSpeed;
+var bool bRainDebug;     //set by RPGExperienceRain when its bDebugLog is on
 
 //the stock FallingPickup state inherits the parent's Touch, which can't award this pickup,
 //so dropped pickups go straight to our Pickup state
@@ -22,6 +23,8 @@ function InitDroppedPickupFor(Inventory Inv)
 //bounce a rain drop twice before it settles; the engine's bBounce is not used for these
 event Landed(Vector HitNormal)
 {
+	if(bRainDebug)
+		Log("RPGExperienceRain: drop landed at" @ Location @ "bounces so far" @ RainBounces);
 	if(bRainDrop && RainBounces < 2)
 	{
 		RainBounces++;
