@@ -78,8 +78,8 @@ function BuildRainBounds()
 
 function SpawnVolley()
 {
-	local int i, Try, Placed, Hits;
-	local vector Anchor, Start, End, HitLocation, HitNormal;
+	local int i, Try, Lift, Placed, Hits;
+	local vector Anchor, Start, End, HitLocation, HitNormal, SpawnPoint;
 	local ExperiencePickup Drop;
 	local bool bFound;
 
@@ -111,13 +111,23 @@ function SpawnVolley()
 			continue;
 		Hits++;
 
-		Drop = Spawn(class'ExperiencePickup', None, '', Start);
+		//the high spawn can fail for reasons not visible to the trace, so retry lower, still above the floor
+		SpawnPoint = Start;
+		Drop = Spawn(class'ExperiencePickup', None, '', SpawnPoint);
+		for(Lift = 0; Lift < 4 && Drop == None; Lift++)
+		{
+			SpawnPoint = HitLocation;
+			SpawnPoint.Z += 400.0 / (Lift + 1);
+			Drop = Spawn(class'ExperiencePickup', None, '', SpawnPoint);
+		}
 		if(Drop == None)
 		{
 			if(bDebugLog)
 				Log("RPGExperienceRain: spawn failed at" @ Start @ "floor hit" @ HitLocation);
 			continue;
 		}
+		if(bDebugLog && SpawnPoint != Start)
+			Log("RPGExperienceRain: high spawn failed, placed at" @ SpawnPoint);
 
 		Drop.InitDroppedPickupFor(None); //falling pickup that settles on the floor
 		Drop.bBounce = true;
