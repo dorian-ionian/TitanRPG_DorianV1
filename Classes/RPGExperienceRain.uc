@@ -9,6 +9,7 @@ var config float RainDropHeight;  //height above the top of the map that a picku
 var config float RainJitter;      //max distance from a navigation point that a pickup can start above
 var config float RainLifeSpan;    //seconds a pickup lasts before it is removed
 var config float RainFadeTime;    //final seconds of that life spent shrinking and dimming
+var config bool bCountdownRain;   //also rain during the countdown before waves after the first
 var config bool bDebugLog;        //logs the map bounds and how many pickups each volley placed
 
 var float NextVolleyTime;
@@ -27,11 +28,17 @@ event Timer()
 	local InvasionPro Game;
 
 	Game = InvasionPro(Level.Game);
-	if(Game == None || !bFirstWaveXPRain || !Game.bWaveInProgress)
+	if(Game == None || !bFirstWaveXPRain)
 		return;
 
-	//StartWave-1 is the first wave, the same test as InvasionProMod.PlayEndOfMatchMessage
-	if(Game.WaveNum != Game.StartWave - 1)
+	if(Game.bWaveInProgress)
+	{
+		//StartWave-1 is the first wave, the same test as InvasionProMod.PlayEndOfMatchMessage
+		if(Game.WaveNum != Game.StartWave - 1)
+			return;
+	}
+	//the countdown before the next wave: WaveNum is already the upcoming wave, so the first wave's countdown is excluded
+	else if(!bCountdownRain || Game.WaveNum < Game.StartWave || Game.WaveCountDown <= 0)
 		return;
 
 	if(Level.TimeSeconds < NextVolleyTime)
@@ -151,5 +158,6 @@ defaultproperties
 	RainJitter=500.0
 	RainLifeSpan=5.0
 	RainFadeTime=1.0
+	bCountdownRain=False
 	bDebugLog=False
 }
