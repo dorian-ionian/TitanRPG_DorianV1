@@ -8,6 +8,29 @@ var bool bRainDrop;
 var float RainLife;      //seconds before the pickup is removed
 var float RainFadeTime;  //final seconds of RainLife used to shrink and dim it
 var float RainAge;
+var int RainBounces;     //bounces done so far on the way down
+var float RainBounceSpeed;
+
+//the stock FallingPickup state inherits the parent's Touch, which can't award this pickup,
+//so dropped pickups go straight to our Pickup state
+function InitDroppedPickupFor(Inventory Inv)
+{
+	Super.InitDroppedPickupFor(Inv);
+	GotoState('Pickup');
+}
+
+//bounce a rain drop twice before it settles; the engine's bBounce is not used for these
+event Landed(Vector HitNormal)
+{
+	if(bRainDrop && RainBounces < 2)
+	{
+		RainBounces++;
+		Velocity = vect(0,0,1) * RainBounceSpeed / RainBounces;
+		SetPhysics(PHYS_Falling);
+		return;
+	}
+	Super.Landed(HitNormal);
+}
 
 event Tick(float DeltaTime)
 {
@@ -72,6 +95,7 @@ defaultproperties
     PickupMessage="Experience "
     RespawnTime=60
     MaxDesireability=0.9
+    RainBounceSpeed=250
     RemoteRole=ROLE_DumbProxy
     AmbientGlow=128
     CollisionRadius=32.000000

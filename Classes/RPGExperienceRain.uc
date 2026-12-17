@@ -130,7 +130,6 @@ function SpawnVolley()
 			Log("RPGExperienceRain: high spawn failed, placed at" @ SpawnPoint);
 
 		Drop.InitDroppedPickupFor(None); //falling pickup that settles on the floor
-		Drop.bBounce = true;
 		Drop.bRainDrop = true;
 		Drop.RainLife = RainLifeSpan;
 		Drop.RainFadeTime = RainFadeTime;
