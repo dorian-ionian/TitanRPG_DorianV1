@@ -9,7 +9,6 @@ var config float RainDropHeight;  //height above the top of the map that a picku
 var config float RainJitter;      //max distance from a navigation point that a pickup can start above
 var config float RainLifeSpan;    //seconds a pickup lasts before it is removed
 var config float RainFadeTime;    //final seconds of that life spent shrinking and dimming
-var config float RainNetUpdateFrequency; //position updates per second sent to clients for each pickup
 var config bool bDebugLog;        //logs the map bounds and how many pickups each volley placed
 
 var float NextVolleyTime;
@@ -133,7 +132,7 @@ function SpawnVolley()
 		Drop.InitDroppedPickupFor(None); //falling pickup that settles on the floor
 		Drop.bRainDrop = true;
 		Drop.bRainDebug = bDebugLog;
-		Drop.NetUpdateFrequency = RainNetUpdateFrequency; //clients don't simulate dumb proxies, so position updates must be frequent
+		Drop.RemoteRole = ROLE_SimulatedProxy; //clients run the fall and bounce themselves, so the motion is smooth
 		Drop.RainLife = RainLifeSpan;
 		Drop.RainFadeTime = RainFadeTime;
 		Drop.LifeSpan = RainLifeSpan;
@@ -153,6 +152,5 @@ defaultproperties
 	RainJitter=500.0
 	RainLifeSpan=5.0
 	RainFadeTime=1.0
-	RainNetUpdateFrequency=30.0
 	bDebugLog=False
 }

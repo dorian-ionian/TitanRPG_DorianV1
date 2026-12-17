@@ -13,6 +13,13 @@ var float RainBounceSpeed;
 var bool bRainDebug;     //set by RPGExperienceRain when its bDebugLog is on
 var bool bBouncePending; //set in Landed, launched from Tick
 
+//rain settings are set on the server before the first replication, and clients use them to simulate the same fall
+replication
+{
+	reliable if(bNetInitial && Role == ROLE_Authority)
+		bRainDrop, RainLife, RainFadeTime, RainBounceSpeed;
+}
+
 //the stock FallingPickup state inherits the parent's Touch, which can't award this pickup,
 //so dropped pickups go straight to our Pickup state
 function InitDroppedPickupFor(Inventory Inv)
@@ -51,6 +58,12 @@ event Tick(float DeltaTime)
 		return;
 
 	RainAge += DeltaTime;
+	//the server removes the pickup through LifeSpan, which isn't replicated, so each client removes its own copy
+	if(Role < ROLE_Authority && RainAge >= RainLife)
+	{
+		Destroy();
+		return;
+	}
 	if(RainAge < RainLife - RainFadeTime)
 		return;
 
@@ -85,7 +98,7 @@ auto state Pickup
         local Pawn P;
 		local RPGPlayerReplicationInfo RPRI;
 
-		if ( ValidTouch(Other) ) 
+		if ( Role == ROLE_Authority && ValidTouch(Other) ) //clients only simulate the drop, so only the server awards XP
 		{
 			P = Pawn(Other);
             RPRI = class'RPGPlayerReplicationInfo'.static.GetFor(P.Controller);
