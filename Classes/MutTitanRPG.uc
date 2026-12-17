@@ -342,6 +342,10 @@ event PostBeginPlay()
 	HealRules.NextGameRules = Rules.NextGameRules;
 	Rules.NextGameRules = HealRules;
 
+	//First wave XP rain, InvasionPro only
+	if(InvasionPro(Level.Game) != None)
+		Spawn(class'RPGExperienceRain');
+
 	//Modifiers
 	for(x = 0; x < WeaponModifiers.Length; x++)
 		TotalModifierChance += WeaponModifiers[x].Chance;

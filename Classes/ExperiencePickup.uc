@@ -3,6 +3,28 @@ class ExperiencePickup extends TournamentPickUp placeable config(TitanRPG);
 var() config int MinExperienceAmount;
 var() config int MaxExperienceAmount;
 
+//set by RPGExperienceRain on the pickups it drops during the first wave
+var bool bRainDrop;
+var float RainLife;      //seconds before the pickup is removed
+var float RainFadeTime;  //final seconds of RainLife used to shrink and dim it
+var float RainAge;
+
+event Tick(float DeltaTime)
+{
+	local float Fade;
+
+	if(!bRainDrop)
+		return;
+
+	RainAge += DeltaTime;
+	if(RainAge < RainLife - RainFadeTime)
+		return;
+
+	Fade = FMax(0.01, (RainLife - RainAge) / RainFadeTime);
+	SetDrawScale(Default.DrawScale * Fade);
+	ScaleGlow = Default.ScaleGlow * Fade;
+}
+
 /* DetourWeight()
 value of this path to take a quick detour (usually 0, used when on route to distant objective, but want to grab inventory for example)
 */
