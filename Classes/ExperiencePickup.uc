@@ -17,7 +17,7 @@ var bool bBouncePending; //set in Landed, launched from Tick
 replication
 {
 	reliable if(bNetInitial && Role == ROLE_Authority)
-		bRainDrop, RainLife, RainFadeTime, RainBounceSpeed;
+		bRainDrop, bRainDebug, RainLife, RainFadeTime, RainBounceSpeed;
 }
 
 //the stock FallingPickup state inherits the parent's Touch, which can't award this pickup,
@@ -32,7 +32,7 @@ function InitDroppedPickupFor(Inventory Inv)
 event Landed(Vector HitNormal)
 {
 	if(bRainDebug)
-		Log("RPGExperienceRain: drop landed at" @ Location @ "bounces so far" @ RainBounces);
+		Log("RPGExperienceRain: drop landed on" @ Role @ "at" @ Location @ "bounces so far" @ RainBounces @ "physics" @ Physics);
 	if(bRainDrop && RainBounces < 2)
 	{
 		RainBounces++;
@@ -52,6 +52,8 @@ event Tick(float DeltaTime)
 		SetBase(None); //still standing on the floor otherwise, so the upward velocity is ignored
 		Velocity = vect(0,0,1) * RainBounceSpeed / RainBounces;
 		SetPhysics(PHYS_Falling);
+		if(bRainDebug)
+			Log("RPGExperienceRain: drop launched on" @ Role @ "velocity" @ Velocity @ "physics" @ Physics);
 	}
 
 	if(!bRainDrop)
