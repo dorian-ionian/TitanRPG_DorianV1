@@ -6,12 +6,14 @@ var config bool bFirstWaveXPRain; //master switch
 var config float RainInterval;    //seconds between volleys
 var config int RainPerVolley;     //pickups dropped per volley
 var config float RainDropHeight;  //height above the top of the map that a pickup starts falling from
+var config float RainJitter;      //max distance from a navigation point that a pickup can start above
 var config float RainLifeSpan;    //seconds a pickup lasts before it is removed
 var config float RainFadeTime;    //final seconds of that life spent shrinking and dimming
 var config bool bDebugLog;        //logs the map bounds and how many pickups each volley placed
 
 var float NextVolleyTime;
 var vector RainMin, RainMax;      //bounds of the map, from its navigation points
+var array<vector> RainAnchors;    //navigation point locations, which are on the floor
 var bool bRainBoundsBuilt, bRainBoundsValid;
 
 event PostBeginPlay()
@@ -46,8 +48,12 @@ function BuildRainBounds()
 
 	bRainBoundsBuilt = true;
 	bFirst = true;
+	RainAnchors.Length = 0;
 	for(N = Level.NavigationPointList; N != None; N = N.NextNavigationPoint)
 	{
+		RainAnchors.Length = RainAnchors.Length + 1;
+		RainAnchors[RainAnchors.Length - 1] = N.Location;
+
 		if(bFirst)
 		{
 			RainMin = N.Location;
@@ -64,16 +70,16 @@ function BuildRainBounds()
 			RainMax.Z = FMax(RainMax.Z, N.Location.Z);
 		}
 	}
-	bRainBoundsValid = !bFirst;
+	bRainBoundsValid = RainAnchors.Length > 0;
 
 	if(bDebugLog)
-		Log("RPGExperienceRain: map bounds" @ RainMin @ RainMax @ "valid" @ bRainBoundsValid);
+		Log("RPGExperienceRain: map bounds" @ RainMin @ RainMax @ "anchors" @ RainAnchors.Length @ "valid" @ bRainBoundsValid);
 }
 
 function SpawnVolley()
 {
 	local int i, Try, Placed;
-	local vector Start, End, HitLocation, HitNormal;
+	local vector Anchor, Start, End, HitLocation, HitNormal;
 	local ExperiencePickup Drop;
 	local bool bFound;
 
@@ -85,12 +91,14 @@ function SpawnVolley()
 	Placed = 0;
 	for(i = 0; i < RainPerVolley; i++)
 	{
-		//random points inside the map box can miss the playable area, so retry a few times
+		//start above a random navigation point, offset a little so drops cover the space between them;
+		//the offset can still land off the floor, so retry a few times
 		bFound = false;
 		for(Try = 0; Try < 10 && !bFound; Try++)
 		{
-			Start.X = RandRange(RainMin.X, RainMax.X);
-			Start.Y = RandRange(RainMin.Y, RainMax.Y);
+			Anchor = RainAnchors[Rand(RainAnchors.Length)];
+			Start.X = Anchor.X + RandRange(-RainJitter, RainJitter);
+			Start.Y = Anchor.Y + RandRange(-RainJitter, RainJitter);
 			Start.Z = RainMax.Z + RainDropHeight;
 
 			//only drop onto something solid so nothing falls off the map
@@ -123,6 +131,7 @@ defaultproperties
 	RainInterval=1.5
 	RainPerVolley=3
 	RainDropHeight=800.0
+	RainJitter=500.0
 	RainLifeSpan=5.0
 	RainFadeTime=1.0
 	bDebugLog=False
