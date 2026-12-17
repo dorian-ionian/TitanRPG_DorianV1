@@ -11,6 +11,7 @@ var float RainAge;
 var int RainBounces;     //bounces done so far on the way down
 var float RainBounceSpeed;
 var bool bRainDebug;     //set by RPGExperienceRain when its bDebugLog is on
+var bool bBouncePending; //set in Landed, launched from Tick
 
 //the stock FallingPickup state inherits the parent's Touch, which can't award this pickup,
 //so dropped pickups go straight to our Pickup state
@@ -28,9 +29,7 @@ event Landed(Vector HitNormal)
 	if(bRainDrop && RainBounces < 2)
 	{
 		RainBounces++;
-		SetBase(None); //still standing on the floor otherwise, so the upward velocity is ignored
-		Velocity = vect(0,0,1) * RainBounceSpeed / RainBounces;
-		SetPhysics(PHYS_Falling);
+		bBouncePending = true; //launched from Tick, since physics is reset after Landed returns
 		return;
 	}
 	Super.Landed(HitNormal);
@@ -39,6 +38,14 @@ event Landed(Vector HitNormal)
 event Tick(float DeltaTime)
 {
 	local float Fade;
+
+	if(bBouncePending)
+	{
+		bBouncePending = false;
+		SetBase(None); //still standing on the floor otherwise, so the upward velocity is ignored
+		Velocity = vect(0,0,1) * RainBounceSpeed / RainBounces;
+		SetPhysics(PHYS_Falling);
+	}
 
 	if(!bRainDrop)
 		return;
