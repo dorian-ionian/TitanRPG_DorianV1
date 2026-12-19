@@ -172,24 +172,40 @@ function Color GetHealthColor(float Frac) {
 
 //Draws "HP (percent%)" centred on X, with its bottom edge at Y, coloured with the health spectrum. Returns the text's top edge.
 function float DrawHealthText(Canvas C, float X, float Y, Pawn P) {
-    local float XL, YL, Frac, SavedScaleX, SavedScaleY;
+    local float XL, YL, Frac, SavedScaleX, SavedScaleY, TextScale;
     local string Text;
 
     Frac = FClamp(float(P.Health) / FMax(1, P.HealthMax), 0, 1);
     Text = P.Health @ "HP (" $ int(100.0 * Frac) $ "%)";
+    TextScale = GetTextScale(C);
 
     SavedScaleX = C.FontScaleX;
     SavedScaleY = C.FontScaleY;
-    C.FontScaleX = GetTextScale(C);
-    C.FontScaleY = GetTextScale(C);
-
     C.DrawColor = GetHealthColor(Frac);
-    C.StrLen(Text, XL, YL);
+    MeasureScaledText(C, Text, TextScale, XL, YL);
+    C.FontScaleX = TextScale;
+    C.FontScaleY = TextScale;
     C.SetPos(X - 0.5 * XL, Y - YL);
     C.DrawText(Text);
     C.FontScaleX = SavedScaleX;
     C.FontScaleY = SavedScaleY;
     return Y - YL;
+}
+
+//Measures text the size it is drawn at with FontScale Scale. StrLen returns a wrong height on a scaled
+//canvas font, so this measures at scale 1 and multiplies the result.
+function MeasureScaledText(Canvas C, string Text, float Scale, out float XL, out float YL) {
+    local float SavedScaleX, SavedScaleY;
+
+    SavedScaleX = C.FontScaleX;
+    SavedScaleY = C.FontScaleY;
+    C.FontScaleX = 1.0;
+    C.FontScaleY = 1.0;
+    C.StrLen(Text, XL, YL);
+    C.FontScaleX = SavedScaleX;
+    C.FontScaleY = SavedScaleY;
+    XL *= Scale;
+    YL *= Scale;
 }
 
 //Draws a team beacon

@@ -70,12 +70,8 @@ function PostRender(Canvas C)
 	SavedScaleX = C.FontScaleX;
 	SavedScaleY = C.FontScaleY;
 
-	//Measured at the same scale that Interaction_Awareness draws the HP text with
-	C.FontScaleX = TextScale;
-	C.FontScaleY = TextScale;
-	C.StrLen("100 HP (100%)", XL, HPTextH);
-	C.FontScaleX = SavedScaleX;
-	C.FontScaleY = SavedScaleY;
+	//Measured at the scale the HP text is drawn with
+	MeasureScaledText(C, "100 HP (100%)", TextScale, XL, HPTextH);
 
 	//Rebuilt every frame: a cached list keeps monsters and vehicles that were destroyed
 	//since the last refresh, and drawing them crashes the client
@@ -144,14 +140,14 @@ function PostRender(Canvas C)
 			Text = Mid(string(Inv.MyMonster.Class), InStr(string(Inv.MyMonster.Class), ".") + 1);
 
 		C.DrawColor = RedColor;
-		C.StrLen(Text, XL, YL);
+		MeasureScaledText(C, Text, Scale * TextScale, XL, YL);
 		C.SetPos(ScreenPos.X - 0.5f * XL, ScreenPos.Y - 2.0f * YL);
 		C.DrawText(Text);
 
 		//Level
 		Text = "Level" @ Inv.MonsterLevel;
 		C.DrawColor = WhiteColor;
-		C.StrLen(Text, XL, YL);
+		MeasureScaledText(C, Text, Scale * TextScale, XL, YL);
 		C.SetPos(ScreenPos.X - 0.5f * XL, ScreenPos.Y - YL);
 		C.DrawText(Text);
 
