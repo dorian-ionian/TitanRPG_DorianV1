@@ -28,12 +28,12 @@ replication
 		VarietyWindow, WeakWeaponXP, MasteryXP;
 }
 var class<Weapon> LastWeapon;
-var color TierColor[11];                   //title and announcement color per main tier, index 0 = Novice (not config, so it matches on every machine)
+var color TierColor[11];                   //title and announcement color per tier, index 0 = Novice (not config, so it matches on every machine)
 
-//Ten sub-tiers (I-X) share one main tier's color; index 0 = Novice
+//Tier N (1 = first title) uses TierColor[N]; 0 = Novice
 static function color GetTierColor(int Tier)
 {
-	return default.TierColor[Min((Tier + 9) / 10, ArrayCount(default.TierColor) - 1)];
+	return default.TierColor[Clamp(Tier, 0, ArrayCount(default.TierColor) - 1)];
 }
 
 //Server: packs TierTitles[Start..Start+Count-1] as "Title|" entries for ClientReceiveWeaponTitles
