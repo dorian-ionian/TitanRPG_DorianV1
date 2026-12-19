@@ -203,6 +203,11 @@ function float GetHealthTextScale(Canvas C) {
     return 0.5f * GetTextScale(C);
 }
 
+//Weapon proficiency titles and monster labels. Same fixed font as the HP text, sized from the text scale.
+function float GetTitleScale(Canvas C) {
+    return 0.75f * GetTextScale(C);
+}
+
 //Draws "HP (percent%)" centred on X, with its bottom edge at Y, coloured with the health spectrum. Returns the text's top edge.
 function float DrawHealthText(Canvas C, float X, float Y, Pawn P) {
     local float XL, YL, Frac, SavedScaleX, SavedScaleY, TextScale;
@@ -247,7 +252,9 @@ function MeasureScaledText(Canvas C, string Text, float Scale, out float XL, out
 
 //Draws a team beacon
 function DrawTeamBeacon(Canvas C, float X, float Y, Color Color, float Scale, optional string Text) {
-    local float XL, YL;
+    local float XL, YL, NameScale;
+    local Font SavedFont;
+    local float SavedScaleX, SavedScaleY;
     
     C.Style = 9; //STY_AlphaZ
     C.DrawColor = Color;
@@ -259,10 +266,19 @@ function DrawTeamBeacon(Canvas C, float X, float Y, Color Color, float Scale, op
         0, 0, TeamBeacon.USize, TeamBeacon.VSize);
 
     if(Text != "") {
-        C.Font = C.TinyFont;
-        C.StrLen(Text, XL, YL);
+        SavedFont = C.Font;
+        SavedScaleX = C.FontScaleX;
+        SavedScaleY = C.FontScaleY;
+        NameScale = GetHealthTextScale(C);
+        C.Font = GetOverheadFont(C);
+        MeasureScaledText(C, Text, NameScale, XL, YL);
+        C.FontScaleX = NameScale;
+        C.FontScaleY = NameScale;
         C.SetPos(X, Y - YL);
         C.DrawTextClipped(Text);
+        C.Font = SavedFont;
+        C.FontScaleX = SavedScaleX;
+        C.FontScaleY = SavedScaleY;
     }
 }
 

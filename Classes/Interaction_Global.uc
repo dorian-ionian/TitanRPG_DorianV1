@@ -82,7 +82,7 @@ function PostRender(Canvas C) {
                 FPRI.Master.Team == ViewportOwner.Actor.PlayerReplicationInfo.Team
             )
             {
-                Height = SmallFontHeight * FClamp(1 - Dist / (TeamBeaconMaxDist / 2), 0.5, 1);
+                Height = SmallFontHeight * GetTextScale(C) * FClamp(1 - Dist / (TeamBeaconMaxDist / 2), 0.5, 1);
                 Pct = float(FPRI.Pawn.Health) / FPRI.Pawn.HealthMax;
                 
                 if(Pct > 0.5) {
@@ -98,7 +98,7 @@ function PostRender(Canvas C) {
                 BarColor.A = 255;
                 DrawBar(C,
                     ScreenPos.X,
-                    ScreenPos.Y - SmallFontHeight - 4 - Height,
+                    ScreenPos.Y - (SmallFontHeight + 4) * GetTextScale(C) - Height,
                     BarColor, Pct, 5 * Height, Height);
             }
         }
@@ -112,7 +112,7 @@ function PostRender(Canvas C) {
 function DrawPlayerMasteryTitles(Canvas C, float FarAwayInv) {
     local Pawn P;
     local vector ScreenPos, TopPos;
-    local float Dist, XL, RowH, StackTopY;
+    local float Dist, XL, RowH, StackTopY, TitleScale;
     local string Title, Title2, Word, Word2;
     local int Tier, Tier2, MedicLevel, i;
 
@@ -150,11 +150,12 @@ function DrawPlayerMasteryTitles(Canvas C, float FarAwayInv) {
             TopPos = C.WorldToScreen(P.Location + vect(0, 0, 1) * (P.CollisionHeight + 16.0f));
             TopPos.Y -= 16.0f * GetTextScale(C);
         }
-        C.Font = C.MedFont;
-        C.FontScaleX = 1.5f;
-        C.FontScaleY = 1.5f;
+        C.Font = GetOverheadFont(C);
+        TitleScale = GetTitleScale(C);
+        C.FontScaleX = TitleScale;
+        C.FontScaleY = TitleScale;
         //Row height from the real text height, so lines neither overlap each other nor the stack below
-        MeasureScaledText(C, "Ag", 1.5f, XL, RowH);
+        MeasureScaledText(C, "Ag", TitleScale, XL, RowH);
         //Dual-wield: left gun on the upper line, right gun on the line nearest the head
         if(Title2 != "") {
             DrawMasteryLine(C, Title, Word, Tier, TopPos, 2, RowH);
@@ -189,7 +190,7 @@ function RefreshMasteryCache() {
 //Monster label reads "Owner's Tier Monster" in one line: white, with only the tier word coloured
 function DrawMonsterBeaconLabel(Canvas C, FriendlyPawnReplicationInfo FPRI, float X, float Y) {
     local string OwnerText, TierText, MonsterName;
-    local float OwnerXL, TierXL, MonsterXL, YL;
+    local float OwnerXL, TierXL, MonsterXL, YL, TitleScale;
 
     if(FPRI.Master == None || FPRI.Pawn == None) {
         return;
@@ -205,20 +206,15 @@ function DrawMonsterBeaconLabel(Canvas C, FriendlyPawnReplicationInfo FPRI, floa
         MonsterName = string(FPRI.Pawn.Class.Name);
     }
 
-    //Same font and scale as the weapon proficiency titles; measure at scale 1 and scale the widths
-    C.Font = C.MedFont;
-    C.FontScaleX = 1.0f;
-    C.FontScaleY = 1.0f;
-    C.StrLen(OwnerText, OwnerXL, YL);
-    C.StrLen(TierText, TierXL, YL);
-    C.StrLen(MonsterName, MonsterXL, YL);
-    OwnerXL *= 1.5f;
-    TierXL *= 1.5f;
-    MonsterXL *= 1.5f;
-    C.FontScaleX = 1.5f;
-    C.FontScaleY = 1.5f;
-    //Bottom edge of the label sits at Y, so measure the real scaled height instead of assuming one
-    YL *= 1.5f;
+    //Same font and scale as the weapon proficiency titles
+    TitleScale = GetTitleScale(C);
+    C.Font = GetOverheadFont(C);
+    MeasureScaledText(C, OwnerText, TitleScale, OwnerXL, YL);
+    MeasureScaledText(C, TierText, TitleScale, TierXL, YL);
+    MeasureScaledText(C, MonsterName, TitleScale, MonsterXL, YL);
+    C.FontScaleX = TitleScale;
+    C.FontScaleY = TitleScale;
+    //YL from the measurements above is the real scaled line height, so the label's bottom edge sits at Y
 
     //A summon spawned right next to the camera projects above or beside the view, so keep the label on screen
     X = FClamp(X, 0.5f * (OwnerXL + TierXL + MonsterXL) + 4.0f * GetTextScale(C), C.ClipX - 0.5f * (OwnerXL + TierXL + MonsterXL) - 4.0f * GetTextScale(C));
@@ -241,15 +237,13 @@ function DrawMonsterBeaconLabel(Canvas C, FriendlyPawnReplicationInfo FPRI, floa
 
 //The weapon name is drawn white and only the tier word takes the tier color
 function DrawMasteryLine(Canvas C, string Title, string Word, int Tier, vector TopPos, int Row, float RowH) {
-    local float XL, YL, NameXL, NameYL, X;
+    local float XL, YL, NameXL, NameYL, X, TitleScale;
 
-    //Measure at scale 1: StrLen on the scaled font already changes the width, so scaling it again double counts
-    C.FontScaleX = 1.0f;
-    C.StrLen(Title @ Word, XL, YL);
-    C.StrLen(Title $ " ", NameXL, NameYL);
-    C.FontScaleX = 1.5f;
-    XL *= 1.5f;
-    NameXL *= 1.5f;
+    TitleScale = GetTitleScale(C);
+    MeasureScaledText(C, Title @ Word, TitleScale, XL, YL);
+    MeasureScaledText(C, Title $ " ", TitleScale, NameXL, NameYL);
+    C.FontScaleX = TitleScale;
+    C.FontScaleY = TitleScale;
     X = TopPos.X - 0.5f * XL;
     C.Style = 5; //STY_Alpha
     C.DrawColor = class'HUD'.Default.WhiteColor;
