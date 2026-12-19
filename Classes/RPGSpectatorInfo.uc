@@ -5,15 +5,23 @@ class RPGSpectatorInfo extends Info;
 //the owning client asks for the tables once, and the server answers with the same batches the RPRI sends.
 
 var bool bTablesRequested;  //Client: the tables have been requested
+var bool bDebugLog;         //set by the server from MutTitanRPG.bDebugLog; replicated so the client logs too
 
 const TABLE_BATCH = 8;
 
 replication
 {
 	reliable if(Role == ROLE_Authority)
-		ClientReceiveMonsterNames, ClientReceiveTierTitles, ClientReceiveWeaponTitles, ClientReceiveFirstTierBonus;
+		ClientReceiveMonsterNames, ClientReceiveTierTitles, ClientReceiveWeaponTitles, ClientReceiveFirstTierBonus, bDebugLog;
 	reliable if(Role < ROLE_Authority)
 		ServerRequestTierTables;
+}
+
+simulated event PostBeginPlay()
+{
+	Super.PostBeginPlay();
+	if(bDebugLog && Role < ROLE_Authority)
+		Log("RPGSpectatorInfo: client received info, owner=" $ Owner $ " localPC=" $ Level.GetLocalPlayerController(), 'TitanRPG');
 }
 
 simulated event Tick(float dt)
@@ -21,6 +29,8 @@ simulated event Tick(float dt)
 	if(Role < ROLE_Authority && !bTablesRequested && Owner != None && Owner == Level.GetLocalPlayerController())
 	{
 		bTablesRequested = true;
+		if(bDebugLog)
+			Log("RPGSpectatorInfo: requesting tier tables from server", 'TitanRPG');
 		ServerRequestTierTables();
 	}
 }
@@ -29,6 +39,9 @@ simulated event Tick(float dt)
 function ServerRequestTierTables()
 {
 	local int i, Count;
+
+	if(bDebugLog)
+		Log("RPGSpectatorInfo: server sending tier tables to " $ Owner, 'TitanRPG');
 
 	Count = class'MonsterNameTable'.default.MonsterNames.Length;
 	for(i = 0; i < Count; i += TABLE_BATCH)
@@ -47,6 +60,8 @@ function ServerRequestTierTables()
 
 simulated function ClientReceiveMonsterNames(int Start, string Packed)
 {
+	if(bDebugLog && Start == 0)
+		Log("RPGSpectatorInfo: client receiving monster name batches", 'TitanRPG');
 	class'MonsterNameTable'.static.SetBatch(Start, Packed);
 }
 

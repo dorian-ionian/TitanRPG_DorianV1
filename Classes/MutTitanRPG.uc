@@ -41,6 +41,7 @@ var config float InvasionAutoAdjustFactorMax; //highest factor a spawned Invasio
 var int InvasionPlayerLevel; //player level used for auto adjustment, cached in Timer (0 = no adjustment)
 var config float MaxInvasionDamageAdjustment; //hard cap on each monster's damage adjustment - monsters can never become undamageable at very high player levels/waves (0 = no cap)
 var config bool bAverageAllPlayerLevels; //if True, bAutoAdjustInvasionLevel uses the average level of all players instead of the lowest
+var config bool bDebugLog; //logs spectator tier-table sync (spawn, request, receive); off by default
 var config bool bShowMonsterLevel; //shows a floating label above Invasion monsters with their name and RPG level
 var config bool bFakeBotLevels; //if True, half of the bots are temporary (not saved, level follows their team's humans); if False, all bots are normal
 var config int WeaponGrantFrequency; //queued weapons granted per second on respawn (0 = all at once)
@@ -1015,13 +1016,25 @@ function SpawnSpectatorInfos()
 				bHasInfo = true;
 		}
 		if(!bHasInfo)
-			Spawn(class'RPGSpectatorInfo', PC);
+		{
+			SI = Spawn(class'RPGSpectatorInfo', PC);
+			if(SI != None)
+			{
+				SI.bDebugLog = bDebugLog;
+				if(bDebugLog)
+					Log("RPGSpectatorInfo: spawned for spectator " $ PC.PlayerReplicationInfo.PlayerName, 'TitanRPG');
+			}
+		}
 	}
 
 	foreach DynamicActors(class'RPGSpectatorInfo', SI)
 	{
 		if(SI.Owner == None)
+		{
+			if(bDebugLog)
+				Log("RPGSpectatorInfo: destroyed orphan info", 'TitanRPG');
 			SI.Destroy();
+		}
 	}
 }
 
