@@ -66,6 +66,13 @@ function float GetInteractionScale() {
     return CachedInteractionScale;
 }
 
+//Canvas font scale for interaction text and bars. ClipX/1024 keeps 1.0 the same size at every resolution
+//(the same convention RPGInteraction uses), and the player's InteractionScale multiplies it.
+//Must be called after InteractionScale is set for this frame.
+function float GetTextScale(Canvas C) {
+    return InteractionScale * C.ClipX / 1024.0;
+}
+
 //True when the player turned off the interaction text, bars and damage numbers
 function bool InteractionElementsHidden() {
     RefreshInteractionSettings();
@@ -160,27 +167,23 @@ function Color GetHealthColor(float Frac) {
 
 //Draws "HP (percent%)" centred on X, with its bottom edge at Y, coloured with the health spectrum. Returns the text's top edge.
 function float DrawHealthText(Canvas C, float X, float Y, Pawn P) {
-    local float XL, YL, Frac;
+    local float XL, YL, Frac, SavedScaleX, SavedScaleY;
     local string Text;
-    local Font SavedFont, ScaledFont;
 
     Frac = FClamp(float(P.Health) / FMax(1, P.HealthMax), 0, 1);
     Text = P.Health @ "HP (" $ int(100.0 * Frac) $ "%)";
 
-    //Canvas FontScale cannot go above 1, so a larger size comes from a larger resolution-scaled font
-    SavedFont = C.Font;
-    if(InteractionScale != 1.0) {
-        ScaledFont = class'UT2MidGameFont'.static.GetMidGameFont(int(C.ClipX * InteractionScale));
-        if(ScaledFont != None) {
-            C.Font = ScaledFont;
-        }
-    }
+    SavedScaleX = C.FontScaleX;
+    SavedScaleY = C.FontScaleY;
+    C.FontScaleX = GetTextScale(C);
+    C.FontScaleY = GetTextScale(C);
 
     C.DrawColor = GetHealthColor(Frac);
     C.StrLen(Text, XL, YL);
     C.SetPos(X - 0.5 * XL, Y - YL);
     C.DrawText(Text);
-    C.Font = SavedFont;
+    C.FontScaleX = SavedScaleX;
+    C.FontScaleY = SavedScaleY;
     return Y - YL;
 }
 

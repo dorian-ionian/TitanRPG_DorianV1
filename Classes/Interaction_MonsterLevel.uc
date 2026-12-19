@@ -23,7 +23,7 @@ function float GetAwarenessTop(Canvas C, Pawn P, float Dist)
 	Height = P.CollisionHeight * FClamp(0.85f + Dist * 0.85f / TeamBeaconMaxDist, 1.1f, 1.75f);
 	AnchorPos = C.WorldToScreen(P.Location + Height * vect(0, 0, 0.75));
 
-	Height = SmallFontHeight * InteractionScale * FClamp(1 - Dist / (TeamBeaconMaxDist / 2), 0.5, 1);
+	Height = SmallFontHeight * GetTextScale(C) * FClamp(1 - Dist / (TeamBeaconMaxDist / 2), 0.5, 1);
 	if(P.IsA('Vehicle'))
 		Height *= 1.75;
 	BarH = 2.0f * Height;
@@ -37,7 +37,7 @@ function PostRender(Canvas C)
 	local RPGMonsterLevelInv Inv;
 	local vector ScreenPos, CamLoc, D;
 	local rotator CamRot;
-	local float Dist, Height, XL, YL, Scale, AwareTop, RecordedTop;
+	local float Dist, Height, XL, YL, Scale, AwareTop, RecordedTop, TextScale, SavedScaleX, SavedScaleY;
 	local string Text;
 	local Pawn Anchor;
 	local Font SavedFont, MonsterFont;
@@ -64,10 +64,13 @@ function PostRender(Canvas C)
 	//HP text height in the canvas font the awareness interactions draw with (the canvas font is SavedFont here)
 	C.StrLen("100 HP (100%)", XL, HPTextH);
 
-	//Resolution-scaled font is the same for every monster this frame
-	MonsterFont = class'UT2MidGameFont'.static.GetMidGameFont(int(C.ClipX * InteractionScale));
+	//Fixed base font; the size comes from FontScale, so the same setting looks the same at every resolution
+	MonsterFont = class'UT2MidGameFont'.static.GetMidGameFont(1024);
 	if(MonsterFont == None)
 		MonsterFont = C.TinyFont;
+	TextScale = GetTextScale(C);
+	SavedScaleX = C.FontScaleX;
+	SavedScaleY = C.FontScaleY;
 
 	//Rebuilt every frame: a cached list keeps monsters and vehicles that were destroyed
 	//since the last refresh, and drawing them crashes the client
@@ -125,8 +128,8 @@ function PostRender(Canvas C)
 		//Resolution-scaled font - same as InvasionPro's floating pet
 		//names (UT2003Fonts, which TinyFont also comes from)
 		C.Font = MonsterFont;
-		C.FontScaleX = Scale;
-		C.FontScaleY = Scale;
+		C.FontScaleX = Scale * TextScale;
+		C.FontScaleY = Scale * TextScale;
 
 		//Name
 		Text = Inv.MonsterName;
@@ -147,8 +150,8 @@ function PostRender(Canvas C)
 		C.SetPos(ScreenPos.X - 0.5f * XL, ScreenPos.Y - YL);
 		C.DrawText(Text);
 
-		C.FontScaleX = 1.0;
-		C.FontScaleY = 1.0;
+		C.FontScaleX = SavedScaleX;
+		C.FontScaleY = SavedScaleY;
 		C.Font = SavedFont;
 	}
 }

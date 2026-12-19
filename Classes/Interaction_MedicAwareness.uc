@@ -101,11 +101,11 @@ function PostRender(Canvas C) {
             
             //Text
             if(Dist < TeamBeaconMaxDist && C.ClipX > 600) {
-                ScreenPos.Y -= SmallFontHeight * InteractionScale;
+                ScreenPos.Y -= SmallFontHeight * GetTextScale(C);
             }
             
             //Bar height
-            Height = SmallFontHeight * InteractionScale * FClamp(1 - Dist / (TeamBeaconMaxDist / 2), 0.5, 1);
+            Height = SmallFontHeight * GetTextScale(C) * FClamp(1 - Dist / (TeamBeaconMaxDist / 2), 0.5, 1);
             
             if(P.IsA('Vehicle')) {
                 Height *= 1.75;
@@ -122,7 +122,7 @@ function PostRender(Canvas C) {
                 StackPawn[StackCount] = P;
                 StackTop[StackCount] = ScreenPos.Y;
                 if(Ability.AbilityLevel >= 2) {
-                    StackTop[StackCount] -= 2.0f + 2.0f * SmallFontHeight * InteractionScale;
+                    StackTop[StackCount] -= 2.0f + 2.0f * SmallFontHeight * GetTextScale(C);
                 }
                 StackCount++;
             }

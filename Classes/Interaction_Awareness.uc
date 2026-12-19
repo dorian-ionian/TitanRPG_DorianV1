@@ -74,7 +74,7 @@ function PostRender(Canvas C) {
             ScreenPos = C.WorldToScreen(P.Location + Height * vect(0, 0, 0.75));
             
             //Bar height
-            Height = SmallFontHeight * InteractionScale * FClamp(1 - Dist / (TeamBeaconMaxDist / 2), 0.5, 1);
+            Height = SmallFontHeight * GetTextScale(C) * FClamp(1 - Dist / (TeamBeaconMaxDist / 2), 0.5, 1);
             
             if(P.IsA('Vehicle')) {
                 Height *= 1.75;
