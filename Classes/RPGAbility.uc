@@ -60,10 +60,11 @@ var class<RPGStatusIcon> StatusIconClass;
 replication
 {
 	reliable if(Role == ROLE_Authority && bNetInitial)
-		RPRI, AbilityLevel, Index, BuyOrderIndex, bAllowed;
-	
+		RPRI, Index, BuyOrderIndex, bAllowed;
+
+	//Must replicate continuously: Buy() raises it after the initial replication
 	reliable if(Role == ROLE_Authority)
-		bIsStat;
+		AbilityLevel, bIsStat;
 	
 	reliable if(Role < ROLE_Authority)
 		ServerRequestConfig;
