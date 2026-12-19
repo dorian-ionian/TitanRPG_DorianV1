@@ -112,7 +112,7 @@ function PostRender(Canvas C) {
 function DrawPlayerMasteryTitles(Canvas C, float FarAwayInv) {
     local Pawn P;
     local vector ScreenPos, TopPos;
-    local float Dist, XL, RowH;
+    local float Dist, XL, RowH, StackTopY;
     local string Title, Title2, Word, Word2;
     local int Tier, Tier2, MedicLevel, i;
 
@@ -141,6 +141,10 @@ function DrawPlayerMasteryTitles(Canvas C, float FarAwayInv) {
             //Medic Awareness stacks its bar and HP text above the beacon, so sit above that stack
             TopPos = C.WorldToScreen(P.Location + vect(0, 0, 1) * (P.CollisionHeight * FClamp(0.85f + Dist * 0.85f * FarAwayInv, 1.1f, 1.75f)));
             TopPos.Y -= GetMedicStackHeight(C, P, Dist, MedicLevel, C.ClipX > 600) + 6.0f;
+            //Prefer the top Medic actually drew (last frame), which includes the beacon offset the estimate misses
+            if(GetMedicStackTop(P, StackTopY)) {
+                TopPos.Y = StackTopY - 6.0f;
+            }
         }
         else {
             TopPos = C.WorldToScreen(P.Location + vect(0, 0, 1) * (P.CollisionHeight + 16.0f));
