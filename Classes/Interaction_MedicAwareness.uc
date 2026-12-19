@@ -100,7 +100,7 @@ function PostRender(Canvas C) {
             ScreenPos.Y -= 0.5f * BeaconTexture.VSize * Scale;
             
             //Text
-            if(Dist < TeamBeaconMaxDist && C.ClipX > 600) {
+            if(Dist < TeamBeaconMaxDist && CanShowBeaconNames(C)) {
                 ScreenPos.Y -= SmallFontHeight * GetTextScale(C);
             }
             

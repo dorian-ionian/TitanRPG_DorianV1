@@ -57,7 +57,7 @@ function PostRender(Canvas C) {
 
             //Player name, or owner, tier and monster name for summoned monsters
             Text = "";
-            bShowName = Dist < TeamBeaconMaxDist && C.ClipX > 600;
+            bShowName = Dist < TeamBeaconMaxDist && CanShowBeaconNames(C);
             if(bShowName && !FPRI.bMonster) {
                 Text = FPRI.Master.PlayerName;
             }
@@ -140,15 +140,15 @@ function DrawPlayerMasteryTitles(Canvas C, float FarAwayInv) {
         if(MedicLevel > 0) {
             //Medic Awareness stacks its bar and HP text above the beacon, so sit above that stack
             TopPos = C.WorldToScreen(P.Location + vect(0, 0, 1) * (P.CollisionHeight * FClamp(0.85f + Dist * 0.85f * FarAwayInv, 1.1f, 1.75f)));
-            TopPos.Y -= GetMedicStackHeight(C, P, Dist, MedicLevel, C.ClipX > 600) + 6.0f;
+            TopPos.Y -= GetMedicStackHeight(C, P, Dist, MedicLevel, CanShowBeaconNames(C)) + HealthTextGap(C);
             //Prefer the top Medic actually drew (last frame), which includes the beacon offset the estimate misses
             if(GetMedicStackTop(P, StackTopY)) {
-                TopPos.Y = StackTopY - 6.0f;
+                TopPos.Y = StackTopY - HealthTextGap(C);
             }
         }
         else {
             TopPos = C.WorldToScreen(P.Location + vect(0, 0, 1) * (P.CollisionHeight + 16.0f));
-            TopPos.Y -= 16.0f;
+            TopPos.Y -= 16.0f * GetTextScale(C);
         }
         C.Font = C.MedFont;
         C.FontScaleX = 1.5f;
@@ -221,8 +221,8 @@ function DrawMonsterBeaconLabel(Canvas C, FriendlyPawnReplicationInfo FPRI, floa
     YL *= 1.5f;
 
     //A summon spawned right next to the camera projects above or beside the view, so keep the label on screen
-    X = FClamp(X, 0.5f * (OwnerXL + TierXL + MonsterXL) + 4.0f, C.ClipX - 0.5f * (OwnerXL + TierXL + MonsterXL) - 4.0f);
-    Y = FMax(Y, YL + 4.0f);
+    X = FClamp(X, 0.5f * (OwnerXL + TierXL + MonsterXL) + 4.0f * GetTextScale(C), C.ClipX - 0.5f * (OwnerXL + TierXL + MonsterXL) - 4.0f * GetTextScale(C));
+    Y = FMax(Y, YL + 4.0f * GetTextScale(C));
 
     C.DrawColor = class'HUD'.Default.WhiteColor;
     C.SetPos(X - 0.5f * (OwnerXL + TierXL + MonsterXL), Y - YL);

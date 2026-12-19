@@ -78,6 +78,11 @@ function float HealthTextGap(Canvas C) {
     return 6.0 * GetTextScale(C);
 }
 
+//Names are hidden on very small windows. Judged by height, like the text scale, so it holds at every resolution.
+function bool CanShowBeaconNames(Canvas C) {
+    return C.ClipX > 600.0 * C.ClipY / 1080.0;
+}
+
 //True when the player turned off the interaction text, bars and damage numbers
 function bool InteractionElementsHidden() {
     RefreshInteractionSettings();
@@ -119,7 +124,7 @@ function bool IsPawnVisible(Canvas C, Pawn P, out vector Pos, out float Dist) {
 
     //skip off-screen pawns (with a margin for labels that extend past the edge) before the costly line trace
     Pos = C.WorldToScreen(P.Location);
-    if(Pos.X < -ScreenCullMargin || Pos.X > C.ClipX + ScreenCullMargin || Pos.Y < -ScreenCullMargin || Pos.Y > C.ClipY + ScreenCullMargin) {
+    if(Pos.X < -ScreenCullMargin * GetTextScale(C) || Pos.X > C.ClipX + ScreenCullMargin * GetTextScale(C) || Pos.Y < -ScreenCullMargin * GetTextScale(C) || Pos.Y > C.ClipY + ScreenCullMargin * GetTextScale(C)) {
         return false;
     }
 
