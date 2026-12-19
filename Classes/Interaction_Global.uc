@@ -23,6 +23,8 @@ function PostRender(Canvas C) {
     if(InteractionElementsHidden())
         return;
 
+    //Every text and bar size below comes from this scale, so set it before any of them are measured
+    InteractionScale = GetInteractionScale();
     FarAwayInv = 1.0f / TeamBeaconMaxDist;
     MedicLevel = GetMedicLevel();
     bMedicBars = MedicLevel > 0;
