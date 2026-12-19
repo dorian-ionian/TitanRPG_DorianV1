@@ -66,11 +66,11 @@ function float GetInteractionScale() {
     return CachedInteractionScale;
 }
 
-//Canvas font scale for interaction text and bars. ClipX/1024 keeps 1.0 the same size at every resolution
-//(the same convention RPGInteraction uses), and the player's InteractionScale multiplies it.
+//Canvas font scale for interaction text and bars. ClipY/1080 makes 1.0 about the 1080p size at every
+//resolution (so 4K is 2x, not 3.75x as ClipX/1024 would give), and the player's InteractionScale multiplies it.
 //Must be called after InteractionScale is set for this frame.
 function float GetTextScale(Canvas C) {
-    return InteractionScale * C.ClipX / 1024.0;
+    return InteractionScale * C.ClipY / 1080.0;
 }
 
 //True when the player turned off the interaction text, bars and damage numbers
