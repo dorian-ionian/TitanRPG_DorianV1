@@ -1143,12 +1143,12 @@ final function bool ShouldBeTempBot(Controller NewBot)
 
 //Level for a temporary bot. Only humans with a living pawn count: the average level of the living humans
 //on its team, or of all living humans if its team has none. With no living humans (all spectating or dead),
-//it is the highest level of a real (non-temporary) bot, so it keeps pace with the game until humans spawn again.
+//it is the average level of the real (non-temporary) bots, so it keeps pace with the game until humans spawn again.
 final function int GetTempBotLevel(RPGPlayerReplicationInfo BotRPRI)
 {
 	local Controller C;
 	local RPGPlayerReplicationInfo RPRI;
-	local int TeamSum, TeamCount, AllSum, AllCount, RealBotMax, RealBotCount;
+	local int TeamSum, TeamCount, AllSum, AllCount, RealBotSum, RealBotCount;
 
 	for(C = Level.ControllerList; C != None; C = C.NextController)
 	{
@@ -1161,8 +1161,7 @@ final function int GetTempBotLevel(RPGPlayerReplicationInfo BotRPRI)
 			if(C.IsA('Bot') && !RPRI.bTempBot)
 			{
 				RealBotCount++;
-				if(RPRI.RPGLevel > RealBotMax)
-					RealBotMax = RPRI.RPGLevel;
+				RealBotSum += RPRI.RPGLevel;
 			}
 			continue;
 		}
@@ -1185,7 +1184,7 @@ final function int GetTempBotLevel(RPGPlayerReplicationInfo BotRPRI)
 	if(AllCount > 0)
 		return int(float(AllSum) / float(AllCount) + 0.5);
 	if(RealBotCount > 0)
-		return RealBotMax;
+		return int(float(RealBotSum) / float(RealBotCount) + 0.5);
 	return StartingLevel;
 }
 
