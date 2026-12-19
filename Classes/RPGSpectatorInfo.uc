@@ -84,6 +84,6 @@ defaultproperties
 {
 	bOnlyRelevantToOwner=False
 	bAlwaysRelevant=True
-	RemoteRole=ROLE_SimulatedProxy
+	RemoteRole=ROLE_AutonomousProxy	//the owning client must be autonomous to call ServerRequestTierTables; others get SimulatedProxy
 	NetUpdateFrequency=1
 }
