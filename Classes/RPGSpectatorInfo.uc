@@ -5,6 +5,7 @@ class RPGSpectatorInfo extends Info;
 //the owning client asks for the tables once, and the server answers with the same batches the RPRI sends.
 
 var bool bTablesRequested;  //Client: the tables have been requested
+var bool bTickLogged;       //Client: the first-tick diagnostic has been written
 var bool bDebugLog;         //set by the server from MutTitanRPG.bDebugLog; replicated so the client logs too
 
 const TABLE_BATCH = 8;
@@ -26,6 +27,11 @@ simulated event PostBeginPlay()
 
 simulated event Tick(float dt)
 {
+	if(Role < ROLE_Authority && bDebugLog && !bTickLogged)
+	{
+		bTickLogged = true;
+		Log("RPGSpectatorInfo: client tick role=" $ Role $ " remoteRole=" $ RemoteRole $ " owner=" $ Owner $ " localPC=" $ Level.GetLocalPlayerController(), 'TitanRPG');
+	}
 	if(Role < ROLE_Authority && !bTablesRequested && Owner != None && Owner == Level.GetLocalPlayerController())
 	{
 		bTablesRequested = true;
