@@ -188,9 +188,14 @@ function float HealthTextHeight(Canvas C) {
 
     SavedFont = C.Font;
     C.Font = GetOverheadFont(C);
-    MeasureScaledText(C, "100 HP (100%)", GetTextScale(C), XL, YL);
+    MeasureScaledText(C, "100 HP (100%)", GetHealthTextScale(C), XL, YL);
     C.Font = SavedFont;
     return YL;
+}
+
+//HP text is half the size of the bar scale, and still follows the player preference slider
+function float GetHealthTextScale(Canvas C) {
+    return 0.5f * GetTextScale(C);
 }
 
 //Draws "HP (percent%)" centred on X, with its bottom edge at Y, coloured with the health spectrum. Returns the text's top edge.
@@ -201,7 +206,7 @@ function float DrawHealthText(Canvas C, float X, float Y, Pawn P) {
 
     Frac = FClamp(float(P.Health) / FMax(1, P.HealthMax), 0, 1);
     Text = P.Health @ "HP (" $ int(100.0 * Frac) $ "%)";
-    TextScale = GetTextScale(C);
+    TextScale = GetHealthTextScale(C);
 
     SavedScaleX = C.FontScaleX;
     SavedScaleY = C.FontScaleY;

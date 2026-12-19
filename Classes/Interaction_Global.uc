@@ -112,7 +112,7 @@ function PostRender(Canvas C) {
 function DrawPlayerMasteryTitles(Canvas C, float FarAwayInv) {
     local Pawn P;
     local vector ScreenPos, TopPos;
-    local float Dist;
+    local float Dist, XL, RowH;
     local string Title, Title2, Word, Word2;
     local int Tier, Tier2, MedicLevel, i;
 
@@ -149,13 +149,15 @@ function DrawPlayerMasteryTitles(Canvas C, float FarAwayInv) {
         C.Font = C.MedFont;
         C.FontScaleX = 1.5f;
         C.FontScaleY = 1.5f;
+        //Row height from the real text height, so lines neither overlap each other nor the stack below
+        MeasureScaledText(C, "Ag", 1.5f, XL, RowH);
         //Dual-wield: left gun on the upper line, right gun on the line nearest the head
         if(Title2 != "") {
-            DrawMasteryLine(C, Title, Word, Tier, TopPos, 2);
-            DrawMasteryLine(C, Title2, Word2, Tier2, TopPos, 1);
+            DrawMasteryLine(C, Title, Word, Tier, TopPos, 2, RowH);
+            DrawMasteryLine(C, Title2, Word2, Tier2, TopPos, 1, RowH);
         }
         else {
-            DrawMasteryLine(C, Title, Word, Tier, TopPos, 1);
+            DrawMasteryLine(C, Title, Word, Tier, TopPos, 1, RowH);
         }
         C.FontScaleX = 1.0f;
         C.FontScaleY = 1.0f;
@@ -234,7 +236,7 @@ function DrawMonsterBeaconLabel(Canvas C, FriendlyPawnReplicationInfo FPRI, floa
 }
 
 //The weapon name is drawn white and only the tier word takes the tier color
-function DrawMasteryLine(Canvas C, string Title, string Word, int Tier, vector TopPos, int Row) {
+function DrawMasteryLine(Canvas C, string Title, string Word, int Tier, vector TopPos, int Row, float RowH) {
     local float XL, YL, NameXL, NameYL, X;
 
     //Measure at scale 1: StrLen on the scaled font already changes the width, so scaling it again double counts
@@ -244,15 +246,13 @@ function DrawMasteryLine(Canvas C, string Title, string Word, int Tier, vector T
     C.FontScaleX = 1.5f;
     XL *= 1.5f;
     NameXL *= 1.5f;
-    //StrLen returns a bogus height for the scaled font on this canvas, so use a fixed row height
-    YL = 36.0f;
     X = TopPos.X - 0.5f * XL;
     C.Style = 5; //STY_Alpha
     C.DrawColor = class'HUD'.Default.WhiteColor;
-    C.SetPos(X, TopPos.Y - Row * YL);
+    C.SetPos(X, TopPos.Y - Row * RowH);
     C.DrawTextClipped(Title $ " ");
     C.DrawColor = class'Ability_WeaponProficiency'.static.GetTierColor(Tier);
-    C.SetPos(X + NameXL, TopPos.Y - Row * YL);
+    C.SetPos(X + NameXL, TopPos.Y - Row * RowH);
     C.DrawTextClipped(Word);
 }
 
