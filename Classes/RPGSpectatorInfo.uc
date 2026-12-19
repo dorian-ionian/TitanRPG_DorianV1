@@ -82,8 +82,8 @@ simulated function ClientReceiveFirstTierBonus(float Health, float Damage)
 
 defaultproperties
 {
-	bOnlyRelevantToOwner=True
-	bAlwaysRelevant=False
+	bOnlyRelevantToOwner=False
+	bAlwaysRelevant=True
 	RemoteRole=ROLE_SimulatedProxy
 	NetUpdateFrequency=1
 }
