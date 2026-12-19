@@ -993,11 +993,44 @@ function NotifyLogout(Controller Exiting)
 	}
 }
 
+//Server: spectators have no pawn, so they get no RPRI. Give each one an RPGSpectatorInfo owned by its
+//PlayerController so its client can request the tier tables. Destroys the ones whose controller is gone.
+function SpawnSpectatorInfos()
+{
+	local Controller C;
+	local PlayerController PC;
+	local RPGSpectatorInfo SI;
+	local bool bHasInfo;
+
+	for(C = Level.ControllerList; C != None; C = C.NextController)
+	{
+		PC = PlayerController(C);
+		if(PC == None || PC.Pawn != None || PC.Player == None)
+			continue;
+
+		bHasInfo = false;
+		foreach DynamicActors(class'RPGSpectatorInfo', SI)
+		{
+			if(SI.Owner == PC)
+				bHasInfo = true;
+		}
+		if(!bHasInfo)
+			Spawn(class'RPGSpectatorInfo', PC);
+	}
+
+	foreach DynamicActors(class'RPGSpectatorInfo', SI)
+	{
+		if(SI.Owner == None)
+			SI.Destroy();
+	}
+}
+
 function Timer()
 {
 	local int PlayerLevel;
 
 	UpdateTempBots();
+	SpawnSpectatorInfos();
 
 	if(SaveDuringGameInterval > 0 && Level.TimeSeconds >= NextSaveTime)
 	{
