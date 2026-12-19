@@ -29,7 +29,7 @@ function float GetAwarenessTop(Canvas C, Pawn P, float Dist)
 	BarH = 2.0f * Height;
 
 	//Bar centre sits BarH + 2 above the anchor, the HP text sits above the bar's top edge
-	return AnchorPos.Y - 1.5f * BarH - 4.0f - HPTextH;
+	return AnchorPos.Y - 1.5f * BarH - 2.0f - HealthTextGap(C) - HPTextH;
 }
 
 function PostRender(Canvas C)
@@ -62,8 +62,6 @@ function PostRender(Canvas C)
 	}
 
 	//HP text height in the canvas font the awareness interactions draw with (the canvas font is SavedFont here)
-	C.StrLen("100 HP (100%)", XL, HPTextH);
-
 	//Fixed base font; the size comes from FontScale, so the same setting looks the same at every resolution
 	MonsterFont = class'UT2MidGameFont'.static.GetMidGameFont(1024);
 	if(MonsterFont == None)
@@ -71,6 +69,13 @@ function PostRender(Canvas C)
 	TextScale = GetTextScale(C);
 	SavedScaleX = C.FontScaleX;
 	SavedScaleY = C.FontScaleY;
+
+	//Measured at the same scale that Interaction_Awareness draws the HP text with
+	C.FontScaleX = TextScale;
+	C.FontScaleY = TextScale;
+	C.StrLen("100 HP (100%)", XL, HPTextH);
+	C.FontScaleX = SavedScaleX;
+	C.FontScaleY = SavedScaleY;
 
 	//Rebuilt every frame: a cached list keeps monsters and vehicles that were destroyed
 	//since the last refresh, and drawing them crashes the client

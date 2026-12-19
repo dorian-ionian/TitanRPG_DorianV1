@@ -94,7 +94,7 @@ function PostRender(Canvas C) {
                 //Top of this pawn's stack: the HP text when drawn, otherwise the bar
                 TextTop = ScreenPos.Y - 0.5 * BarH;
                 if(Ability.AbilityLevel >= 2) {
-                    TextTop = DrawHealthText(C, ScreenPos.X, ScreenPos.Y - 0.5 * BarH - 2, P);
+                    TextTop = DrawHealthText(C, ScreenPos.X, ScreenPos.Y - 0.5 * BarH - HealthTextGap(C), P);
                 }
 
                 if(StackCount < ArrayCount(StackPawn)) {

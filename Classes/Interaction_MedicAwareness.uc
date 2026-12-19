@@ -131,7 +131,7 @@ function PostRender(Canvas C) {
             DrawBar(C, ScreenPos.X - 2.5f * Height, ScreenPos.Y, BarColor, Pct, 10 * Height, BarH);
 
             if(Ability.AbilityLevel >= 2) {
-                DrawHealthText(C, ScreenPos.X + 2.5f * Height, ScreenPos.Y - 2, P);
+                DrawHealthText(C, ScreenPos.X + 2.5f * Height, ScreenPos.Y - HealthTextGap(C), P);
             }
         }
     }

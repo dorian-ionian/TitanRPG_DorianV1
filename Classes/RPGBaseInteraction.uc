@@ -73,6 +73,11 @@ function float GetTextScale(Canvas C) {
     return InteractionScale * C.ClipY / 1080.0;
 }
 
+//Vertical gap between a health bar's top edge and the HP text above it. Scales with the text so the text never touches the bar.
+function float HealthTextGap(Canvas C) {
+    return 6.0 * GetTextScale(C);
+}
+
 //True when the player turned off the interaction text, bars and damage numbers
 function bool InteractionElementsHidden() {
     RefreshInteractionSettings();
