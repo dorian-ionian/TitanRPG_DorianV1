@@ -122,7 +122,7 @@ function PostRender(Canvas C) {
                 StackPawn[StackCount] = P;
                 StackTop[StackCount] = ScreenPos.Y;
                 if(Ability.AbilityLevel >= 2) {
-                    StackTop[StackCount] -= 2.0f + 2.0f * SmallFontHeight * GetTextScale(C);
+                    StackTop[StackCount] -= HealthTextGap(C) + HealthTextHeight(C);
                 }
                 StackCount++;
             }

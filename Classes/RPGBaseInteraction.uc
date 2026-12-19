@@ -170,10 +170,34 @@ function Color GetHealthColor(float Frac) {
     return HealthColor;
 }
 
+//Fixed font for the overhead HP text and monster labels. Whatever font the previous interaction left
+//on the canvas would otherwise change the text size from frame to frame.
+function Font GetOverheadFont(Canvas C) {
+    local Font F;
+
+    F = class'UT2MidGameFont'.static.GetMidGameFont(1024);
+    if(F == None)
+        F = C.TinyFont;
+    return F;
+}
+
+//Height of one line of "HP (percent%)" as DrawHealthText draws it
+function float HealthTextHeight(Canvas C) {
+    local float XL, YL;
+    local Font SavedFont;
+
+    SavedFont = C.Font;
+    C.Font = GetOverheadFont(C);
+    MeasureScaledText(C, "100 HP (100%)", GetTextScale(C), XL, YL);
+    C.Font = SavedFont;
+    return YL;
+}
+
 //Draws "HP (percent%)" centred on X, with its bottom edge at Y, coloured with the health spectrum. Returns the text's top edge.
 function float DrawHealthText(Canvas C, float X, float Y, Pawn P) {
     local float XL, YL, Frac, SavedScaleX, SavedScaleY, TextScale;
     local string Text;
+    local Font SavedFont;
 
     Frac = FClamp(float(P.Health) / FMax(1, P.HealthMax), 0, 1);
     Text = P.Health @ "HP (" $ int(100.0 * Frac) $ "%)";
@@ -181,6 +205,8 @@ function float DrawHealthText(Canvas C, float X, float Y, Pawn P) {
 
     SavedScaleX = C.FontScaleX;
     SavedScaleY = C.FontScaleY;
+    SavedFont = C.Font;
+    C.Font = GetOverheadFont(C);
     C.DrawColor = GetHealthColor(Frac);
     MeasureScaledText(C, Text, TextScale, XL, YL);
     C.FontScaleX = TextScale;
@@ -189,6 +215,7 @@ function float DrawHealthText(Canvas C, float X, float Y, Pawn P) {
     C.DrawText(Text);
     C.FontScaleX = SavedScaleX;
     C.FontScaleY = SavedScaleY;
+    C.Font = SavedFont;
     return Y - YL;
 }
 

@@ -63,15 +63,11 @@ function PostRender(Canvas C)
 
 	//HP text height in the canvas font the awareness interactions draw with (the canvas font is SavedFont here)
 	//Fixed base font; the size comes from FontScale, so the same setting looks the same at every resolution
-	MonsterFont = class'UT2MidGameFont'.static.GetMidGameFont(1024);
-	if(MonsterFont == None)
-		MonsterFont = C.TinyFont;
+	MonsterFont = GetOverheadFont(C);
 	TextScale = GetTextScale(C);
 	SavedScaleX = C.FontScaleX;
 	SavedScaleY = C.FontScaleY;
-
-	//Measured at the scale the HP text is drawn with
-	MeasureScaledText(C, "100 HP (100%)", TextScale, XL, HPTextH);
+	HPTextH = HealthTextHeight(C);
 
 	//Rebuilt every frame: a cached list keeps monsters and vehicles that were destroyed
 	//since the last refresh, and drawing them crashes the client

@@ -140,7 +140,7 @@ function DrawPlayerMasteryTitles(Canvas C, float FarAwayInv) {
         if(MedicLevel > 0) {
             //Medic Awareness stacks its bar and HP text above the beacon, so sit above that stack
             TopPos = C.WorldToScreen(P.Location + vect(0, 0, 1) * (P.CollisionHeight * FClamp(0.85f + Dist * 0.85f * FarAwayInv, 1.1f, 1.75f)));
-            TopPos.Y -= GetMedicStackHeight(P, Dist, MedicLevel, C.ClipX > 600) + 6.0f;
+            TopPos.Y -= GetMedicStackHeight(C, P, Dist, MedicLevel, C.ClipX > 600) + 6.0f;
         }
         else {
             TopPos = C.WorldToScreen(P.Location + vect(0, 0, 1) * (P.CollisionHeight + 16.0f));
@@ -319,22 +319,23 @@ function int GetMedicLevel() {
     return MaxLevel;
 }
 
-//Height above a pawn's beacon that Medic Awareness draws: the name text (if shown), the bar, and the HP text at level 2+
-function float GetMedicStackHeight(Pawn P, float Dist, int MedicLevel, bool bShowText) {
-    local float BarH, StackH;
+//Height above a pawn's beacon that Medic Awareness draws: the name text (if shown), the bar, and the HP text at level 2+.
+//Uses the same text scale and measured HP text height as the drawing code, so the mastery titles sit above it.
+function float GetMedicStackHeight(Canvas C, Pawn P, float Dist, int MedicLevel, bool bShowText) {
+    local float BarH, StackH, TextScale;
 
-    BarH = SmallFontHeight * FClamp(1 - Dist / (TeamBeaconMaxDist / 2), 0.5, 1);
+    TextScale = GetTextScale(C);
+    BarH = SmallFontHeight * TextScale * FClamp(1 - Dist / (TeamBeaconMaxDist / 2), 0.5, 1);
     if(P.IsA('Vehicle')) {
         BarH *= 1.75f;
     }
 
     StackH = 2.0f * BarH + 4.0f;
     if(bShowText) {
-        StackH += SmallFontHeight;
+        StackH += SmallFontHeight * TextScale;
     }
-    //HP text is roughly two small-font rows tall
     if(MedicLevel >= 2) {
-        StackH += 2.0f + 2.0f * SmallFontHeight;
+        StackH += HealthTextGap(C) + HealthTextHeight(C);
     }
     return StackH;
 }
