@@ -28,11 +28,12 @@ static function RPGReplicationInfo Get(LevelInfo Level)
 
 simulated function ClientSetup(PlayerController PC)
 {
-	Interaction = PC.Player.InteractionMaster.AddInteraction(
-		string(class'Interaction_Global'), PC.Player);
+	if(Interaction == None)
+		Interaction = PC.Player.InteractionMaster.AddInteraction(
+			string(class'Interaction_Global'), PC.Player);
 
 	//Monster level labels (only when the server has them enabled)
-	if(bShowMonsterLevel)
+	if(bShowMonsterLevel && MonsterLevelInteraction == None)
 	{
 		MonsterLevelInteraction = PC.Player.InteractionMaster.AddInteraction(
 			string(class'Interaction_MonsterLevel'), PC.Player);
@@ -51,26 +52,23 @@ simulated event Tick(float dt)
 {
 	local PlayerController PC;
 
-	//Keep retrying until the global interaction exists on this client.
+	//Keep retrying until the global interaction exists on this client, and until
+	//the monster label interaction exists if the server enabled labels. bShowMonsterLevel
+	//can arrive after PostNetBeginPlay, so a one-time check would miss the labels.
 	//The local player controller may not be available during initial
 	//replication (e.g. joining a game in progress), in which case
 	//ClientSetup was never called and Interaction_Global would be missing
 	//for the whole session - breaking friendly-pawn detection for the
 	//awareness abilities.
-	if(Interaction == None)
+	if(Interaction == None || (bShowMonsterLevel && MonsterLevelInteraction == None))
 	{
 		PC = Level.GetLocalPlayerController();
 		if(PC != None)
-		{
 			ClientSetup(PC);
-			if(Interaction != None)
-				Disable('Tick');
-		}
 	}
-	else
-	{
+
+	if(Interaction != None && (!bShowMonsterLevel || MonsterLevelInteraction != None))
 		Disable('Tick');
-	}
 }
 
 simulated event Destroyed()

@@ -3,10 +3,11 @@ class Ability_Awareness extends RPGAbility;
 //Client
 var Interaction_Awareness Interaction;
 var array<Pawn> Enemies;
+var bool bDebugLog; //copied from the server's MutTitanRPG.bDebugLog; logs the level this client sees
 
 replication {
 	reliable if(Role == ROLE_Authority)
-		ClientCreateInteraction;
+		ClientCreateInteraction, bDebugLog;
 }
 
 simulated function ClientCreateInteraction()
@@ -37,6 +38,9 @@ simulated function Timer() {
     local int i;
     
     if(Interaction != None) {
+        if(bDebugLog)
+            Log("TitanRPG: Awareness client AbilityLevel=" $ AbilityLevel $ " interaction=" $ Interaction, 'TitanRPG');
+
         Enemies.Length = 0;
         
         PC = Level.GetLocalPlayerController();
@@ -78,8 +82,10 @@ simulated function Timer() {
 function ModifyPawn(Pawn Other) {
     Super.ModifyPawn(Other);
 
-    if(Role == ROLE_Authority)
+    if(Role == ROLE_Authority) {
+        bDebugLog = class'MutTitanRPG'.static.Instance(Level).bDebugLog;
         ClientCreateInteraction();
+    }
 }
 
 simulated event Destroyed() {
